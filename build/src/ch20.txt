@@ -1,0 +1,252 @@
+# CHAPTER 20: Recursive Types
+
+We saw in §11.12 how to extend a simple type system to include a type constructor List(T) whose elements are lists with elements of type T. Lists are just one example of a large class of common structures—also including queues, binary trees, labeled trees, abstract syntax trees, etc.—that may grow to arbitrary size, but that have a simple, regular structure. An element of List(Nat), for example, is always either nil or else a pair (a “cons cell”) of a number and another List(Nat). Clearly, it does not make sense to provide every one of these structures as a separate, primitive language feature. Instead, we need a general mechanism with which they can be defined from simpler elements, as needed. This mechanism is called recursive types.
+
+    Consider again the type of lists of numbers. We can represent the fact that a list is either nil or a pair using the variant and tuple types defined in §11.10 and §11.7:
+
+[DISPLAY NatList = <nil:Unit, cons:{...,...}>;]
+
+The data value carried by nil is trivial, since the nil tag itself already tells us everything that we need to know about an empty list. The value carried by the cons tag, on the other hand, is a pair consisting of a number and another list. The first component of this pair has type Nat,
+
+[DISPLAY NatList = <nil:Unit, cons: {Nat, ...}>;]
+
+while the second component is a list of numbers—i.e., an element of the very type NatList that we are defining:
+
+[DISPLAY NatList = <nil:Unit, cons:{Nat,NatList}>;]
+
+This equation is not just a simple definition—that is, we are not giving a new name to a phrase whose meaning we already understand—since the righthand side mentions the very name that we are in the process of defining. Instead, we can think of it as a specification of an infinite tree:
+
+[DISPLAY {nil: , cons: } ⏎ Unit | { , } ⏎ Nat | {nil: , cons: } ⏎ Unit | { , } ⏎ Nat | {nil: , cons: } ⏎ ... ⏎ Unit]
+
+The recursive equation specifying this infinite tree type is similar to the equation specifying the recursive factorial function on page 52. Here, as there, it is convenient to make this equation into a proper definition by moving the “loop” over to the right-hand side of the =. We do this by introducing an explicit recursion operator µ for types:
+
+[DISPLAY NatList = µX. <nil:Unit, cons:{Nat,X}>;]
+
+Intuitively, this definition is read, “Let NatList be the infinite type satisfying the equation X = <nil:Unit, cons:{Nat,X}>.”
+
+    We will see in §20.2 that there are actually two somewhat different ways of formalizing recursive types—the so-called equi-recursive and iso-recursive presentations—differing in the amount of help that the programmer is expected to give to the typechecker in the form of type annotations. In the programming examples in the following section, we use the lighter equi-recursive presentation.
+
+## SECTION 20.1 Examples
+
+[DISPLAY Lists]
+
+First, let’s finish offthe example of lists of numbers that we started above. To program with lists, we need a constant nil, a constructor cons for adding an element to the front of an existing list, an isnil operation that takes a list and returns a boolean, and destructors hd and tl for extracting the head and tail of a non-empty list. We defined all these as built-in operations in Figure 11-13; our job here is to build them from simpler parts.
+
+    The definitions of nil and cons follow directly from the definition of NatList as a two-field variant type.
+
+[DISPLAY nil = <nil=unit> as NatList; ⏎ ▶ nil : NatList ⏎ cons = λn:Nat. λl:NatList. <cons={n,l}> as NatList; ⏎ ▶ cons : Nat → NatList → NatList]
+
+(Recall from §11.10 that expressions of the form <l=t> as T are used to introduce values of variant types: the value t is tagged with the label l and “injected” into the variant type T. Also, note that the typechecker here automatically “unfolds” the recursive type NatList to the variant type <nil:Unit, cons:{Nat,NatList}>.)
+
+    The rest of the basic operations on lists involve testing their structure and extracting appropriate parts. They are all implemented in terms of case.
+
+[DISPLAY isnil = λl:NatList. case l of ⏎ <nil=u> ⇒ true ⏎ | <cons=p> ⇒ false; ⏎ ▶ isnil : NatList → Bool ⏎ hd = λl:NatList. case l of <nil=u> ⇒ 0 | <cons=p> ⇒ p.1; ⏎ ▶ hd : NatList → Nat ⏎ tl = λl:NatList. case l of <nil=u> ⇒ l | <cons=p> ⇒ p.2; ⏎ ▶ tl : NatList → NatList]
+
+We’ve arbitrarily decided to define hd of an empty list to be 0 and tl of the empty list to be the empty list. We might alternatively have raised exceptions in these cases.
+
+    We can use all these definitions together to write a recursive function that sums the elements of a list:
+
+[DISPLAY sumlist = fix (λs:NatList→Nat. λl:NatList. ⏎ if isnil l then 0 else plus (hd l) (s (tl l))); ⏎ ▶ sumlist : NatList → Nat ⏎ mylist = cons 2 (cons 3 (cons 5 nil)); ⏎ sumlist mylist; ⏎ ▶ 10 : Nat]
+
+    Note that, although NatList itself is an infinitely long type expression, all its elements are finite lists (because there is no way to use the pairing and tagging primitives or the call-by-value fix to build infinitely large structures). 20.1.1 Exercise [««]: One presentation of labeled binary trees defines a tree to be either a leaf (with no label) or else an interior node with a numeric label and two child trees. Define a type NatTree and suitable operations for constructing, destructing, and testing trees. Write a function that performs a depth-first traversal of a tree and returns a list of the labels it finds. Use the
+
+[DISPLAY fullequirec checker to test your code. | □ ⏎ Hungry Functions]
+
+Another example illustrating a somewhat trickier use of recursive types is a type of “hungry functions” that can accept any number of numeric arguments and always return a new function that is hungry for more:
+
+[DISPLAY Hungry = µA. Nat→A;]
+
+An element of this type can be defined using the fix operator:
+
+[DISPLAY f = fix (λf: Nat→Hungry. λn:Nat. f); ⏎ ▶ f : Hungry ⏎ f 0 1 2 3 4 5; ⏎ ▶ <fun> : Hungry ⏎ Streams]
+
+A more useful variant of the Hungry type above is the type Stream of functions that can consume an arbitrary number of unit values, each time returning a pair of a number and a new stream.
+
+[DISPLAY Stream = µA. Unit→{Nat,A};]
+
+We can define two “destructors” for streams; if s is a stream, then hd s is the first number it returns when we pass it unit.
+
+[DISPLAY hd = λs:Stream. (s unit).1; ⏎ ▶ hd : Stream → Nat]
+
+Similarly, tl s is the new stream that we obtain when we pass unit to s.
+
+[DISPLAY tl = λs:Stream. (s unit).2; ⏎ ▶ tl : Stream → Stream]
+
+To construct a stream, we use fix as above:
+
+[DISPLAY upfrom0 = fix (λf: Nat→Stream. λn:Nat. λ_:Unit. {n,f (succ n)}) 0; ⏎ ▶ upfrom0 : Stream ⏎ hd upfrom0; ⏎ ▶ 0 : Nat ⏎ hd (tl (tl (tl upfrom0))); ⏎ ▶ 3 : Nat]
+
+20.1.2 Exercise [Recommended, ««]: Define a stream that yields successive ele-
+
+[DISPLAY ments of the Fibonacci sequence (1, 1, 2, 3, 5, 8, 13, . . .). | □]
+
+    Streams can be further generalized to a simple form of processes—functions that accept a number and return a number and a new process.
+
+[DISPLAY Process = µA. Nat→{Nat,A};]
+
+For example, here is a process that, at each step, returns the sum of all the numbers it has been given so far:
+
+[DISPLAY p = fix (λf: Nat→Process. λacc:Nat. λn:Nat. ⏎ let newacc = plus acc n in ⏎ {newacc, f newacc}) 0; ⏎ ▶ p : Process]
+
+As we did for streams, we can define auxiliary functions for interacting with processes:
+
+[DISPLAY curr = λs:Process. (s 0).1; ⏎ ▶ curr : Process → Nat ⏎ send = λn:Nat. λs:Process. (s n).2; ⏎ ▶ send : Nat → Process → Process]
+
+If we send the process p the numbers 5, 3, and 20, the number it returns in response to the last interaction is 28.
+
+[DISPLAY curr (send 20 (send 3 (send 5 p))); ⏎ ▶ 28 : Nat ⏎ Objects]
+
+A slight rearrangement of the last example gives us another familiar idiom of interacting with data: objects. For instance, here is the type of counter objects that keep track of a number and allow us to either query or increment it:
+
+[DISPLAY Counter = µC. {get:Nat, inc:Unit→C};]
+
+Note that our treatment of objects here is purely functional (like the one in Chapter 19 and unlike Chapter 18): sending a counter object the inc message does not cause this object to mutate its state internally; instead, the operation returns a new counter object with incremented internal state. The use of recursive types here allows us to specify that the returned object has exactly the same type as the original.
+
+    The only difference between these objects and the processes discussed above is that an object is a recursively defined record (containing a function), whereas a process was a recursively defined function (returning a tuple). The reason this change in point of view is useful is that we can extend our record to include more than one function—for example, a decrement operation:
+
+[DISPLAY Counter = µC. {get:Nat, inc:Unit→C, dec:Unit→C};]
+
+To create a counter object, we use the fixed-point combinator, as we did above.
+
+[DISPLAY c = let create = fix (λf: {x:Nat}→Counter. λs: {x:Nat}. ⏎ {get = s.x, ⏎ inc = λ_:Unit. f {x=succ(s.x)}, ⏎ dec = λ_:Unit. f {x=pred(s.x)} }) ⏎ in create {x=0}; ⏎ ▶ c : Counter]
+
+To invoke one of c’s operations, we simply project out the appropriate field:
+
+[DISPLAY c1 = c.inc unit; ⏎ c2 = c1.inc unit; ⏎ c2.get; ⏎ ▶ 2 : Nat]
+
+20.1.3 Exercise [««]: Extend the Counter type and the counter c above to include backup and reset operations (as we did in §18.7): invoking backup causes the counter to store its current value in a separate internal register; calling reset causes the counter’s value to be reset to the value in this register. □
+
+[DISPLAY Recursive Values from Recursive Types]
+
+A more surprising use of recursive types—and one that clearly reveals their expressive power—is a well-typed implementation of the fixed-point combinator. For any type T, we can define a fixed-point constructor for functions on T as follows.
+
+[DISPLAY fixT = λf:T→T. (λx:(µA.A→T). f (x x)) (λx:(µA.A→T). f (x x)); ⏎ ▶ fixT : (T→T) → T]
+
+Note that, if we erase types, this term is precisely the untyped fixed point combinator that we saw on page 65.
+
+    The key trick here is using a recursive type to type the two occurrences of the subexpression x x. As we observed in Exercise 9.3.2, typing this term requires that x have an arrow type whose domain is the type of x itself. Clearly, there is no finite type with this property, but the infinite type µA.A→T does the job perfectly.
+
+    A corollary of this example is that the presence of recursive types breaks the strong normalization property: we can use the fixT combinator to write a well-typed term whose evaluation (when applied to unit) will diverge.
+
+[DISPLAY divergeT = λ_:Unit. fixT (λx:T. x); ⏎ ▶ divergeT : Unit → T]
+
+Moreover, since we can can obtain such terms for every type, it follows that every type in this system is inhabited, unlike λ→.
+
+[DISPLAY Untyped Lambda-Calculus, Redux]
+
+Perhaps the best illustration of the power of recursive types is the fact that we can embed the whole untyped lambda-calculus—in a well-typed way—into a statically typed language with recursive types. Let D be the following type:
+
+[DISPLAY D = µX.X→X;]
+
+Define an “injection function” lam mapping functions from D to D into elements of D as follows:
+
+[DISPLAY lam = λf:D→D. f as D; ⏎ ▶ lam : D]
+
+To apply one element of D to another, we simply unfold the type of the first, yielding a function, and apply this to the second:
+
+[DISPLAY ap = λf:D. λa:D. f a; ⏎ ▶ ap : D]
+
+Now, suppose M is a closed lambda-term involving just variables, abstractions, and applications. Then we can construct an element of D representing M, written M⋆, in a uniform way as follows:
+
+[DISPLAY x⋆ | = | x]
+
+    (λx.M)⋆ = lam (λx:D. M⋆)
+
+    (M N)⋆ = ap M⋆ N⋆ For example, here is the untyped fixed point combinator expressed as an element of D:
+
+[DISPLAY fixD = lam (λf:D. ⏎ ap (lam (λx:D. ap f (ap x x))) ⏎ (lam (λx:D. ap f (ap x x)))); ⏎ ▶ fixD : D]
+
+    This embedding of the pure lambda-calculus can be extended to include features such as numbers. We change the definition of D to a variant type with one tag for numbers and one for functions:
+
+[DISPLAY D = µX. <nat:Nat, fn:X→X>;]
+
+That is, an element of D is either a number or a function from D to D, tagged nat or fn, respectively. The implementation of the lam constructor is essentially the same as before:
+
+[DISPLAY lam = λf:D→D. <fn=f> as D; ⏎ ▶ lam : (D→D) → D]
+
+The implementation of ap, though, is different in an interesting way:
+
+[DISPLAY ap = λf:D. λa:D. ⏎ case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <fn=f> ⇒ f a; ⏎ ▶ ap : D → D → D]
+
+Before we can apply f to a, we need to extract a function from f with a case. This forces us to specify how application behaves when f is not a function. (In this example, we just diverge; we could also raise an exception.) Note how closely the tag-checking here resembles the run-time tag checking in an implementation of a dynamically typed language such as Scheme. In this sense, typed computation may be said to “include” untyped or dynamically typed computation.
+
+    Similar tag checking is needed in order to define the successor function on elements of D:
+
+[DISPLAY suc = λf:D. case f of ⏎ <nat=n> ⇒ (<nat=succ n> as D) ⏎ | <fn=f> ⇒ divergeD unit; ⏎ ▶ suc : D → D]
+
+The injection of 0 into D is trivial:
+
+[DISPLAY zro = <nat=0> as D; ⏎ ▶ zro : D]
+
+20.1.4 Exercise [«]: Extend this encoding with booleans and conditionals, and encode the terms if false then 1 else 0 and if false then 1 else false as
+
+[DISPLAY elements of D. What happens when we evaluate these terms? | □]
+
+20.1.5 Exercise [Recommended, ««]: Extend the datatype D to include records
+
+[DISPLAY D = µX. <nat:Nat, fn:X→X, rcd:Nat→X>;]
+
+and implement record construction and field projection. For simplicity, use natural numbers as field labels—i.e., records are represented as functions from natural numbers to elements of D. Use the fullequirec checker to test
+
+[DISPLAY your extension. | □]
+
+## SECTION 20.2 Formalities
+
+In the literature on type systems, there are two basic approaches to recursive types. The essential difference between them is captured in their response to a simple question: What is the relation between the type µX.T and its one-step unfolding? For example, what is the relation between NatList and <nil:Unit,cons:{Nat,NatList}>?
+
+[→µ] Extends λ→ (9-1)
+
+[FIGURE Figure 20-1: Iso-recursive types (λµ)  (image: assets/fig/fig_p298_0.png)]
+
+1. The equi-recursive approach takes these two type expressions as definitionally equal—interchangeable in all contexts—since they stand for the same infinite tree. It is the typechecker’s responsibility to make sure that a term of one type will be allowed as an argument to a function expecting the other, etc. The pleasant thing about the equi-recursive treatment is that allowing type expressions to be infinite is the only alteration to the declarative presentations of the systems we already understand. Existing definitions, safety theorems, and proofs remain unchanged, as long as they do not depend on induction on type expressions (which naturally no longer works). Of course, the implementation of equi-recursive types requires some work, since typechecking algorithms cannot work directly with infinite structures. Exactly how this can be achieved is the topic of Chapter 21. 2. The iso-recursive approach, on the other hand, takes a recursive type and its unfolding as different, but isomorphic. Formally, the unfolding of a recursive type µX.T is the type obtained by taking the body T and replacing all occurrences of X by the whole recursive type—i.e., using the standard notation for substitution, it is [X , (µX.T)] T. For example, the type NatList, i.e.,
+
+    µX.<nil:Unit,cons:{Nat,X}>, unfolds to
+
+    <nil:Unit, cons:{Nat, µX.<nil:Unit,cons:{Nat,X}>}>. In a system with iso-recursive types, we introduce, for each recursive type µX.T, a pair of functions
+
+[DISPLAY unfold[µX.T] | : µX.T → [X , µX.T] T ⏎ fold[µX.T] | : [X , µX.T] T → µX.T]
+
+that “witness the isomorphism” by mapping values back and forth between the two types:
+
+[DISPLAY unfold[µX.T] ⏎ µX.T | [X , µX.T] T ⏎ fold[µX.T]]
+
+The fold and unfold maps are provided as primitives by the language, as described in Figure 20-1. The fact that they form an isomorphism is captured by the evaluation rule E-UnfldFld, which annihilates a fold when it meets a corresponding unfold. (The evaluation rule does not require the type annotations on the fold and the unfold to be the same, since we would have to invoke the typechecker at run time to verify such a constraint. However, in the evaluation of a well-typed program, these two type annotations will be equal whenever E-UnfldFld is applied.) Both approaches are widely used in both theoretical studies and programming language designs. The equi-recursive style is arguably more intuitive, but places stronger demands on the typechecker, which must effectively infer the points where fold and unfold annotations should occur. Moreover, the interactions between equi-recursive types and other advanced typing features such as bounded quantification and type operators can be quite complex, leading to significant theoretical difficulties (e.g. Ghelli, 1993; Colazzo and Ghelli, 1999) or even undecidable typechecking problems (Solomon, 1978). The iso-recursive style is notationally somewhat heavier, requiring programs to be decorated with fold and unfold instructions wherever recursive types are used. In practice, however, these annotations can often be “hidden” by coalescing them with other annotations. In languages in the ML family, for example, every datatype definition implicitly introduces a recursive type. Each use of one of the constructors to build a value of the datatype implicitly includes a fold, and each constructor appearing in a pattern match implicitly forces an unfold. Similarly, in Java each class definition implicitly introduces a recursive type, and invoking a method on an object involves an implicit unfold. This felicitous overlap of mechanisms makes the iso-recursive style quite palatable in practice.
+
+    For example, here is the NatList example in iso-recursive form. First, it is convenient to define an abbreviation for the unfolded form of NatList:
+
+[DISPLAY NLBody = <nil:Unit, cons:{Nat,NatList}>;]
+
+Now, nil is defined by building a variant, of type NLBody, and then folding it up as a NatList; cons is similar.
+
+[DISPLAY nil = fold [NatList] (<nil=unit> as NLBody); ⏎ cons = λn:Nat. λl:NatList. fold [NatList] <cons={n,l}> as NLBody;]
+
+Conversely, the definitions of the isnil, hd, and tl operations need to take a NatList and consider it as a variant so that they can perform a case analysis on its tag. This is achieved by unfolding the argument l:
+
+[DISPLAY isnil = λl:NatList. ⏎ case unfold [NatList] l of ⏎ <nil=u> ⇒ true ⏎ | <cons=p> ⇒ false; ⏎ hd = λl:NatList. ⏎ case unfold [NatList] l of ⏎ <nil=u> ⇒ 0 ⏎ | <cons=p> ⇒ p.1; ⏎ tl = λl:NatList. ⏎ case unfold [NatList] l of ⏎ <nil=u> ⇒ l ⏎ | <cons=p> ⇒ p.2;]
+
+20.2.1 Exercise [Recommended, ««]: Reformulate some of the other examples in §20.1 (in particular, the fixT example on page 273) with explicit fold and
+
+[DISPLAY unfold annotations. Check them using the fullisorec checker. | □]
+
+20.2.2 Exercise [«« 3]: Sketch proofs of the progress and preservation theorems
+
+[DISPLAY for the iso-recursive system. | □]
+
+## SECTION 20.3 Subtyping
+
+The final question that we need to address in this chapter concerns the combination of recursive types with the other major refinement of the simply typed lambda-calculus that we have seen so far—subtyping. For example, supposing that the type Even is a subtype of Nat, what should be the relation between the types µX.Nat→(Even × X) and µX.Even→(Nat × X)?
+
+    The simplest way to think through such questions is to view them “in the limit”—i.e., using an equi-recursive treatment of recursive types. In the present example, the elements inhabiting both types can be thought of as simple reactive processes (cf. page 271): given a number, they return another number plus a new process that is ready to receive a number, and so on. Processes belonging to the first type always yield even numbers and are capable of accepting arbitrary numbers. Those belonging to the second type yield arbitrary numbers, but expect always to be given even numbers. The constraints both on what arguments the function must accept and on what results it may return are more demanding for the first type, so intuitively we expect the first to be a subtype of the second. We can draw a picture summarizing these calculations as follows:
+
+[DISPLAY <: ⏎ → | → ⏎ :> | <: ⏎ Nat | × | Even | × ⏎ <: | <: ⏎ Even | → | Nat | → ⏎ :> | <: ⏎ Nat | × | Even | × ⏎ <: | <: ⏎ Even | ... | Nat | ...]
+
+Can this intuitive argument be made precise? Indeed it can, as we shall see in Chapter 21.
+
+## SECTION 20.4 Notes
+
+Recursive types in computer science go back at least to Morris (1968). Basic syntactic and semantic properties (without subtyping) are collected in Cardone and Coppo (1991). Properties of infinite and regular trees are surveyed by Courcelle (1983). Basic syntactic and semantic properties of recursive types without subtyping were established in early papers by Huet (1976) and MacQueen, Plotkin, and Sethi (1986). The relation between iso- and equirecursive systems was explored by Abadi and Fiore (1996). Additional citations on recursive types with subtyping can be found in §21.12.
+
+    Morris (1968, pp. 122–124) first observed that recursive types can be used to construct a well-typed fix operator for terms (§20.1).
+
+    The two formulations of recursive types have been around since the earliest work in the area, but the pleasantly mnemonic terms iso-recursive and equirecursive are a recent coinage by Crary, Harper, and Puri (1999).
+

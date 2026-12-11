@@ -1,0 +1,474 @@
+# CHAPTER 28: Metatheory of Bounded Quantification
+
+In this chapter we develop subtyping and typechecking algorithms for F<:. We study both the kernel and the full variants of the system, which behave somewhat differently. Some properties are enjoyed by both but harder to prove for the full variant, while others are lost outright in full F<:—the price we pay for the extra expressiveness of this system.
+
+    We first present a typechecking algorithm that works for both systems in §28.1 and §28.2. Then we consider subtype checking, taking first the kernel system in §28.3 and then the full system in §28.4. §28.5 continues the discussion of subtyping in full F<:, focusing on the surprising fact that the subtype relation is undecidable. §28.6 shows that the kernel system has joins and meets, while the full system does not. §28.7 touches on some issues raised by bounded existentials, and §28.8 considers the effects of adding a minimal Bot type.
+
+## SECTION 28.1 Exposure
+
+In the typechecking algorithm in §16.2 for the simply typed lambda-calculus with subtyping, the key idea was to calculate a minimal type for each term from the minimal types of its subterms. We can use the same basic idea for F<:, but we need to take into account one small complication arising from the presence of type variables in the system. Consider the term
+
+[DISPLAY f = λX<:Nat→Nat. λy:X. y 5; ⏎ ▶ f : ∀X<:Nat→Nat. X → Nat]
+
+This term is clearly well typed, since the type of the variable y in the application y 5 can be promoted to Nat→Nat by T-Sub. But the minimal type of y is
+
+[FIGURE Figure 28-1: Exposure Algorithm for F<:  (image: assets/fig/fig_p440_0.png)]
+
+[→∀<:Top] X, which is not an arrow type. In order to find the minimal type of the whole application, we need to find the smallest arrow type that y possesses—i.e., the minimal arrow type that is a supertype of the type variable X. Not too surprisingly, we can find this type by promoting the minimal type of y until it becomes something other than a type variable.
+
+    Formally, we write Γ ⊢ S ⇑ T (pronounced “S exposes to T under Γ”) to mean “T is the least nonvariable supertype of S.” Exposure is defined by repeated promotion of variables, as shown in Figure 28-1.
+
+    It is easy to see that these rules define a total function. Moreover, the result of exposing a type is always the least supertype that has some shape other than a variable. For example, if Γ = X<:Top, Y<:Nat→Nat, Z<:Y, W<:Z, then:
+
+[DISPLAY Γ ⊢ Top ⇑ Top | Γ ⊢ Y ⇑ Nat→Nat | Γ ⊢ W ⇑ Nat→Nat ⏎ Γ ⊢ X ⇑ Top | Γ ⊢ Z ⇑ Nat→Nat]
+
+The essential properties of exposure can be summarized as follows. 28.1.1 Lemma [Exposure]: Suppose Γ ⊢ S ⇑ T. Then:
+
+[DISPLAY 1. Γ ⊢ S <: T. ⏎ 2. If Γ ⊢ S <: U and U is not a variable, then Γ ⊢ T <: U. | □]
+
+Proof: Part (1) goes by induction on a derivation of Γ ⊢ S ⇑ T, part (2) by
+
+[DISPLAY induction on a derivation of Γ ⊢ S <: U. | □]
+
+## SECTION 28.2 Minimal Typing
+
+The algorithm for calculating minimal types is now built along the same lines as the one for the simply typed lambda-calculus with subtyping, with one additional twist: when we typecheck an application, we calculate the minimal type of the left-hand side and then expose this type to obtain an arrow type, as
+
+[→∀<:Top] Extends λ<: (16-3)
+
+[FIGURE Figure 28-2: Algorithmic typing for F<:  (image: assets/fig/fig_p441_0.png)]
+
+shown in Figure 28-2. If the exposure of the left-hand side does not yield an arrow type, then rule TA-App does not apply and the application is ill-typed. Similarly, we typecheck a type application by exposing its left-hand side to obtain a quantified type.
+
+    The soundness and completeness of this algorithm with respect to the original typing rules are easy to show. We give the proof for kernel F<: (the argument for full F<: is similar; cf. Exercise 28.2.3).
+
+[28.2.1] Theorem [Minimal typing]:
+
+[DISPLAY 1. If Γ ⊢ t : T, then Γ ⊢ t : T. ⏎ ▶ ⏎ 2. If Γ ⊢ t : T, then Γ ⊢ t : M with Γ ⊢ M <: T. | □ ⏎ ▶]
+
+Proof: Part (1) is a straightforward induction on algorithmic derivations, using part (1) of Lemma 28.1.1 for the application cases. Part (2) goes by
+
+[DISPLAY induction on a derivation of Γ ⊢ t : T, with a case analysis on the final rule]
+
+used in the derivation. The most interesting cases are those for T-App and T-TApp. Case T-Var: t = x x:T ∈ Γ
+
+[DISPLAY By TA-Var, Γ ⊢ x : T. By S-Refl, Γ ⊢ T <: T. ⏎ ▶ ⏎ Case T-Abs: | t = λx:T1.t2 | Γ, x:T1 ⊢ t2 : T2 | T = T1→T2 ⏎ By the induction hypothesis, Γ, x:T ⊢ t : M for some M with Γ, x:T ⊢ ⏎ M2 <: T2—i.e., with Γ ⊢ M2 <: T2, since subtyping does not depend on term ⏎ variable bindings in the context (Lemma 26.4.4). By TA-Abs, Γ ⊢ t : T →M . ⏎ By S-Refl and S-Arrow, Γ ⊢ T1→M2 <: T1→T2. ⏎ Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | T = T12 | Γ ⊢ t2 : T11 ⏎ From the induction hypothesis, we obtain Γ ⊢ t : M and Γ ⊢ t : M , with ⏎ ▶ 1 | 1 | ▶ 2 | 2 ⏎ Γ ⊢ M1 <: T11→T12 and Γ ⊢ M2 <: T11. Let N1 be the least nonvariable supertype ⏎ of M1—i.e., Γ ⊢ M1 ⇑ N1. By part (2) of Lemma 28.1.1, Γ ⊢ N1 <: T11→T12. Since]
+
+we know that N1 is not a variable, the inversion lemma for the subtype relation
+
+[DISPLAY (26.4.10) tells us that N1 = N11→N12, with Γ ⊢ T11 <: N11 and Γ ⊢ N12 <: T12. By ⏎ transitivity, Γ ⊢ M <: N , so rule TA-App applies to give us Γ ⊢ t t : N , ⏎ 2 | 11 | ▶ 1 2 | 12]
+
+which satisfies the requirements.
+
+[DISPLAY Case T-TAbs: | t = λX<:T1.t2 | Γ, X<:T1 ⊢ t2 : T2 | T = ∀X<:T1.T2 ⏎ By the induction hypothesis, Γ, X<:T ⊢ t : M for some M with Γ, X<:T ⊢ ⏎ 1 ▶ 2 | 2 | 2 | 1 ⏎ M | <: T . By TA-TAbs, Γ ⊢ t : ∀X<:T .M . By S-All, Γ ⊢∀X<:T .M | <: ⏎ 2 | 2 | ▶ | 1 | 2 | 1 | 2]
+
+∀X<:T1.T2.
+
+[DISPLAY Case T-TApp: | t = t1 [T2] | Γ ⊢ t1 : ∀X<:T11.T12 ⏎ T = [X , T2]T12 | Γ ⊢ T2 <: T11 ⏎ By the induction hypothesis, we have Γ ⊢ t : M , with Γ ⊢ M <: ∀X<:T .T . ⏎ ▶ 1 | 1 | 1 | 11 | 12]
+
+Let N1 be the least nonvariable supertype of M1—i.e., Γ ⊢ M1 ⇑ N1. By the ex-
+
+[DISPLAY posure lemma (28.1.1), Γ ⊢ N1 <: ∀X<:T11.T12. But we know that N1 is not]
+
+a variable, so the inversion lemma for the subtype relation (26.4.10) tells us
+
+[DISPLAY that N1 = ∀X<:T11.N12, with Γ, X<:T11 ⊢ N12 <: T12. Rule TA-TApp gives us ⏎ Γ ⊢ t [T ] : [X , T ]N , and the preservation of subtyping under substitu- ⏎ ▶ 1 | 2 | 2 | 12 ⏎ tion (Lemma 26.4.8) yields Γ ⊢ [X , T2]N12 <: [X , T2]T12 = T. ⏎ Case T-Sub: | Γ ⊢ t : S | Γ ⊢ S <: T ⏎ By the induction hypothesis, Γ ⊢ t : M with Γ ⊢ M <: S. By transitivity, ⏎ ▶ ⏎ Γ ⊢ M <: T. | □]
+
+28.2.2 Corollary [Decidability of typing]: The kernel F<: typing relation is de-
+
+[DISPLAY cidable, given a decision procedure for the subtype relation. | □]
+
+Proof: For any Γ and t, we can check whether there is some T such that Γ ⊢
+
+[DISPLAY t : T by using the algorithmic typing rules to generate a proof of Γ ⊢ t : T. ⏎ ▶]
+
+If we succeed, then this T is also a type for t in the original typing relation, by part (1) of 28.2.1. If not, then part (2) of 28.2.1 implies that t has no type in the original typing relation. Finally, note that the algorithmic typing rules correspond to a terminating algorithm, since they are syntax directed (at most one applies to a given term t) and they always reduce the size of t
+
+[DISPLAY when read from bottom to top. | □]
+
+28.2.3 Exercise [««]: Where do the proofs above need to be changed for full F<:? □
+
+## SECTION 28.3 Subtyping in Kernel F<:
+
+In §16.1, we remarked that the declarative subtype relation for the simply typed lambda-calculus with subtyping is not syntax directed—i.e., it cannot be read directly as a subtyping algorithm—for two reasons: (1) the conclusions of S-Refl and S-Trans overlap with the other rules (so, reading the rules from bottom to top, we would not know which one to try to apply), and (2) the premises of S-Trans mention a metavariable that does not appear in the conclusion (which a naive algorithm would have to somehow “guess”). We saw that these problems can be fixed by simply dropping the two offending rules from the system, but that, before doing so, we must fix up the system a little by combining the three separate record subtyping rules into one.
+
+    For kernel F<:, the story is similar. Again, the offending rules are S-Refl and S-Trans, and we obtain an algorithm by dropping these rules and fixing up the remaining rules a little to account for the essential uses of the dropped rules.
+
+    In the simply typed lambda-calculus with subtyping, there were no essential uses of the reflexivity rule—we could just drop it without changing the set of derivable subtyping statements (Lemma 16.1.2, part 1). In F<:, on the
+
+[DISPLAY other hand, subtyping statements of the form Γ ⊢ X <: X can be proved only]
+
+by reflexivity. So, when we remove the full reflexivity rule, we should add in its place a restricted reflexivity axiom that applies only to variables.
+
+[DISPLAY Γ ⊢ X <: X]
+
+    Similarly, to eliminate S-Trans, we must first understand which of its uses are essential. Here, the interesting interaction is with the S-TVar rule, which allows assumptions about type variables to be used in deriving subtyping statements. For example, if Γ = W<:Top, X<:W, Y<:X, Z<:Y, then the statement
+
+[DISPLAY Γ ⊢ Z <: W cannot be proved if S-Trans is removed from the system. An in-]
+
+stance of S-Trans whose left-hand subderivation is an instance of the axiom S-TVar, as in
+
+[RULE ] premises: (Z <: Y ∈ Γ ‖ ... ; (S-TVar) ; Γ ⊢ Z <: Y ‖ Γ ⊢ Y <: W ; (S-Trans))  conclusion: (Γ ⊢ Z <: W)
+
+cannot, in general, be eliminated.
+
+    Fortunately, derivations of this form are the only essential uses of transitivity in subtyping. This observation can be made precise by introducing a new subtyping rule
+
+[RULE ] premises: ()  conclusion: (X<:U ∈ Γ ‖ Γ ⊢ U <: T)
+
+[→∀<:Top] Extends λ<: (16-2)
+
+[FIGURE Figure 28-3: Algorithmic subtyping for kernel F<:  (image: assets/fig/fig_p444_0.png)]
+
+that captures exactly this pattern of variable lookup followed by transitivity, and showing that replacing the transitivity and variable rules by this one does not change the set of derivable subtyping statements.
+
+    These changes lead us to the algorithmic subtype relation for kernel F<:, shown in Figure 28-3. We add an arrowhead to the turnstile symbol in algorithmic typing statements so that we can distinguish them from original typing statements in discussions involving both.
+
+    The fact that the new SA-Refl-TVar and SA-Trans-TVar rules are sufficient replacements for the old reflexivity and transitivity rules is captured by the next two lemmas.
+
+[DISPLAY 28.3.1 | Lemma [Reflexivity of the algorithmic subtype relation]: Γ ⊢ T <: T is ⏎ ▶ ⏎ provable for every Γ and T. | □ ⏎ Proof: By induction on T. | □ ⏎ 28.3.2 | Lemma [Transitivity of the algorithmic subtype relation]: If Γ ⊢ S <: ⏎ ▶ ⏎ Q and Γ ⊢ Q <: T, then Γ ⊢ S <: T. | □ ⏎ ▶ | ▶]
+
+Proof: By induction on the sum of the sizes of the two derivations. Given two derivations, we proceed by a case analysis of the final rules in both.
+
+    If the right-hand derivation is an instance of SA-Top, then we are done,
+
+[DISPLAY since Γ ⊢ S <: Top by SA-Top. If the left-hand derivation is an instance of]
+
+SA-Top, then Q = Top and by looking at the algorithmic rules we see that the right-hand derivation must also be an instance of SA-Top.
+
+    If either derivation is an instance of SA-Refl-TVar, then we are again done since the other derivation is exactly the desired result.
+
+    If the left-hand derivation ends with an instance of SA-Trans-TVar, then
+
+[DISPLAY S = Y with Y<:U ∈ Γ and we have a subderivation with conclusion Γ ⊢ U <: Q. ⏎ By the induction hypothesis, Γ ⊢ U <: T, and, by SA-Trans-TVar again, Γ ⊢ ⏎ ▶ | ▶ ⏎ Y <: T, as required.]
+
+    If the left-hand derivation ends with an instance of SA-Arrow, then we
+
+[DISPLAY have S = S →S and Q = Q →Q , with subderivations Γ ⊢ Q | <: S and ⏎ 1 | 2 | 1 | 2 | ▶ | 1 | 1 ⏎ Γ ⊢ S <: Q . But since we have already considered the case where the right- ⏎ ▶ 2 | 2]
+
+hand derivation is SA-Top, the only remaining possibility is that this derivation also ends with SA-Arrow; we therefore have T = T1→T2 and two more
+
+[DISPLAY subderivations Γ ⊢ T <: Q and Γ ⊢ Q <: T . We now apply the induction ⏎ ▶ 1 | 1 | ▶ | 2 | 2 ⏎ hypothesis twice, obtaining Γ ⊢ T <: S and Γ ⊢ S <: T . SA-Arrow now ⏎ ▶ | 1 | 1 | ▶ | 2 | 2 ⏎ yields Γ ⊢ S →S <: T →T , as required. ⏎ ▶ 1 | 2 | 1 | 2]
+
+    If the case where the left-hand derivation ends with an instance of SA-All, the argument is similar. We have S = ∀X<:U1.S2 and Q = ∀X<:U1.Q2, with
+
+[DISPLAY a subderivation Γ, X<:U ⊢ S <: Q . But again, since we have already con- ⏎ 1 ▶ | 2 | 2]
+
+sidered the case where the right-hand derivation is SA-Top, it must end with
+
+[DISPLAY SA-All; so T = ∀X<:U .T with a subderivation Γ, X<:U ⊢ Q <: T . We apply ⏎ 1 | 2 | 1 ▶ 2 | 2 ⏎ the induction hypothesis to obtain Γ, X<:U ⊢ S <: T , and SA-All to obtain ⏎ 1 ▶ 2 | 2 ⏎ Γ ⊢ ∀X<:U .S <: ∀X<:U .T . | □ ⏎ ▶ | 1 | 2 | 1 | 2]
+
+28.3.3 Theorem [Soundness and completeness of algorithmic subtyping]: Γ ⊢
+
+[DISPLAY S <: T iff Γ ⊢ S <: T. | □ ⏎ ▶]
+
+Proof: Both directions proceed by induction on derivations. Soundness (⇐)
+
+[DISPLAY is routine. Completeness (⇒) relies on Lemmas 28.3.1 and 28.3.2. | □]
+
+    Finally, we need to check that the subtyping rules define an algorithm that is total—i.e., that terminates on all inputs. We do this by assigning a weight to each subtyping statement and checking that the algorithmic rules all have conclusions with strictly greater weight than their premises. 28.3.4 Definition: The weight of a type T in a context Γ, written weightΓ (T), is defined as follows:
+
+[DISPLAY weightΓ (X) | = | weightΓ1(U) + 1 | if Γ = Γ1, X<:U, Γ2 ⏎ weightΓ (Top) | = | 1 ⏎ weightΓ (T1→T2) | = | weightΓ (T1) + weightΓ (T2) + 1]
+
+    weightΓ (∀X<:T1.T2) = weightΓ, X<:T1(T2) + 1
+
+[DISPLAY The weight of a subtyping statement Γ ⊢ S <: T is the maximum weight of S ⏎ and T in Γ. | □ ⏎ 28.3.5 | Theorem: The subtyping algorithm terminates on all inputs. | □]
+
+Proof: The weight of the conclusion in an instance of any of the algorithmic subtyping rules is strictly greater than the weight of any of the premises. □
+
+[DISPLAY 28.3.6 | Corollary: Subtyping in kernel F<: is decidable. | □]
+
+[→∀<:Topfull] Extends 28-3
+
+[FIGURE Figure 28-4: Algorithmic subtyping for full F<:  (image: assets/fig/fig_p446_0.png)]
+
+## SECTION 28.4 Subtyping in Full F<:
+
+The subtype checking algorithm for full F<:, summarized in Figure 28-4, is nearly the same as for kernel F<:: the only change is replacing SA-All with its more flexible variant. As with kernel F<:, the soundness and completeness of this algorithmic relation with respect to the original subtype relation follow directly from the fact that the algorithmic relation is reflexive and transitive.
+
+    For reflexivity, the argument is exactly the same as before, but transitivity is a bit more delicate. To see why, recall the proof of transitivity for kernel F<: from the previous section (Lemma 28.3.2). The idea there was to take
+
+[DISPLAY two subtyping derivations ending with the statements Γ ⊢ S <: Q and Γ ⊢ ⏎ Q <: T, and to show how to rearrange and reassemble their subderivations to ⏎ construct a derivation of Γ ⊢ S <: T without using the transitivity rule, given]
+
+(as an induction hypothesis) that it is possible to do the same with pairs of smaller derivations. Now, suppose we have two derivations ending with the new SA-All rule:
+
+[RULE ] premises: (... ‖ ... ‖ ... ‖ ... ; Γ ⊢ Q1 <: S1 ‖ Γ, X<:Q1 ⊢ S2 <: Q2 ‖ Γ ⊢ T1 <: Q1 ‖ Γ, X<:T1 ⊢ Q2 <: T2)  conclusion: (Γ ⊢∀X<:S1.S2 <: ∀X<:Q1.Q2 ‖ Γ ⊢∀X<:Q1.Q2 <: ∀X<:T1.T2)
+
+Following the pattern of the earlier proof, we would like to use the induction hypothesis to combine the left- and right-hand subderivations and finish with
+
+[DISPLAY a single use of SA-All with the conclusion Γ ⊢∀X<:S1.S2 <: ∀X<:T1.T2. For]
+
+the left-hand subderivations, there is no problem; the induction hypothesis
+
+[DISPLAY gives us a transitivity-free derivation of Γ ⊢ T1 <: S1. For the right-hand]
+
+subderivations, however, the induction hypothesis does not apply because the contexts in the subderivations are different—the upper bound for X is Q1 in one and T1 in the other.
+
+    Fortunately, we know a way to make the contexts the same: the narrowing property from Chapter 26 (Lemma 26.4.5) tells us that a valid subtyping statement remains valid if we replace a bound in the context by one of its subtypes.
+
+[DISPLAY So it would seem we can just narrow the subderivation of Γ, X<:Q1 ⊢ S2 <: Q2 ⏎ to Γ, X<:T1 ⊢ S2 <: Q2, thereby enabling the induction hypothesis.]
+
+    However, we need to be a little careful. Lemma 26.4.5 shows that we can take any derivation and construct a derivation with a narrowed conclusion, but it does not guarantee that the new derivation will be the same size as the old one. Indeed, if we examine the lemma’s proof, it is clear that narrowing generally yields a bigger derivation, since it involves splicing in a copy of an arbitrarily large derivation at each place where the S-TVar axiom is used to look up the variable being narrowed. Moreover, this splicing operation involves creating new instances of transitivity, which is precisely the rule that we are trying to show is admissible in the present system.
+
+    The solution to these difficulties is to prove transitivity and narrowing together, using an induction hypothesis based on the size of the intermediate type Q in the transitivity property and the original bound Q in the narrowing property.
+
+    We preface this argument with an easy lemma recording the fact that permuting the order or adding fresh type variable bindings to the context does not invalidate any derivable subtyping statements. 28.4.1 Lemma [Permutation and weakening]:
+
+[DISPLAY 1. Suppose that Γ is a well-formed permutation of Γ (cf. 26.4.1). If Γ ⊢ S <: T, ⏎ ▶ ⏎ then ∆ ⊢ S <: T. ⏎ ▶ ⏎ 2. If Γ ⊢ S <: T and dom(∆) ∩ dom(Γ) = ∅, then Γ, ∆ ⊢ S <: T. | □ ⏎ ▶ | ▶]
+
+Proof: Routine inductions. Part (1) is used in the SA-All case of part (2). □ 28.4.2 Lemma [Transitivity and narrowing for full F<:]:
+
+[DISPLAY 1. If Γ ⊢ S <: Q and Γ ⊢ Q <: T, then Γ ⊢ S <: T. ⏎ ▶ | ▶ | ▶ ⏎ 2. If Γ, X<:Q, ∆ ⊢ M <: N and Γ ⊢ P <: Q then Γ, X<:P, ∆ ⊢ M <: N. | □ ⏎ ▶ | ▶ | ▶]
+
+Proof: The two parts are proved simultaneously, by induction on the size of Q. At each stage of the induction, the argument for part (2) assumes that part (1) has been established already for the Q in question; part (1) uses part (2) only for strictly smaller Qs. 1. We proceed by an inner induction on the size of the first given derivation,
+
+    with a case analysis on the final rules in both derivations. All but one of the cases are like the proof of Lemma 28.3.2; the difference is in the SA-All case. If the right-hand derivation is an instance of SA-Top, then we are done,
+
+[DISPLAY since Γ ⊢ S <: Top by SA-Top. If the left-hand derivation is an instance of]
+
+SA-Top, then Q = Top, and, inspecting the algorithmic rules, we see that the right-hand derivation must also be an instance of SA-Top. If either derivation is an instance of SA-Refl-TVar, then we are again done, since the other derivation is exactly the desired result. If the left-hand derivation ends with an instance of SA-Trans-TVar, then
+
+[DISPLAY we have S = Y with Y<:U ∈ Γ and a subderivation of Γ ⊢ U <: Q. By the ⏎ inner induction hypothesis, Γ ⊢ U <: T, and, by SA-Trans-TVar again, ⏎ ▶ ⏎ Γ ⊢ Y <: T, as required. ⏎ ▶]
+
+If the left-hand derivation ends with an instance of SA-Arrow or SA-All, then, since we have already considered the case where the right-hand derivation ends with SA-Top, it must end with the same rule as the left. If this rule is SA-Arrow, then we have S = S1→S2, Q = Q1→Q2, and T =
+
+[DISPLAY T →T , with subderivations Γ ⊢ Q <: S , Γ ⊢ S <: Q , Γ ⊢ T <: Q , and ⏎ 1 | 2 | ▶ 1 | 1 | ▶ 2 | 2 | ▶ 1 | 1 ⏎ Γ ⊢ Q <: T . We apply part (1) of the outer induction hypothesis twice ⏎ ▶ | 2 | 2 ⏎ (noting that Q and Q are both smaller than Q) to obtain Γ ⊢ T <: S and ⏎ 1 | 2 | ▶ 1 | 1 ⏎ Γ ⊢ S <: T , and then use SA-Arrow to obtain Γ ⊢ S →S <: T →T . ⏎ ▶ 2 | 2 | ▶ 1 | 2 | 1 | 2]
+
+In the case where the two derivations end with SA-All, we have S = ∀X<:S1.S2, Q = ∀X<:Q1.Q2, and T = ∀X<:T1.T2, with
+
+[DISPLAY Γ ⊢ Q <: S | Γ, X<:Q ⊢ S <: Q ⏎ ▶ 1 | 1 | 1 ▶ 2 | 2 ⏎ Γ ⊢ T <: Q | Γ, X<:T ⊢ Q <: T ⏎ ▶ 1 | 1 | 1 ▶ 2 | 2]
+
+as subderivations. By part (1) of the outer induction hypothesis (Q1 being smaller than Q), we can combine the two subderivations for the bounds
+
+[DISPLAY to obtain Γ ⊢ T <: S . For the bodies, we need to work a little harder, ⏎ ▶ | 1 | 1]
+
+since the two contexts do not quite agree. We first use part (2) of the outer induction hypothesis (noting again that Q1 is smaller than Q) to narrow the
+
+[DISPLAY bound of X in the derivation of Γ, X<:Q ⊢ S <: Q , obtaining Γ, X<:T ⊢ ⏎ 1 ▶ 2 | 2 | 1 ▶ ⏎ S2 <: Q2. Now part (1) of the outer induction hypothesis applies (Q2 being ⏎ smaller than Q), yielding Γ, X<:T | ⊢ S | <: T . Finally, by SA-All, Γ ⊢ ⏎ 1 ▶ | 2 | 2 | ▶ ⏎ ∀X<:S1.S2 <: ∀X<:T1.T2.]
+
+2. We again proceed by an inner induction on the size of the first given derivation, with a case analysis on the final rule of this derivation. Most of the cases proceed by straightforward use of the inner induction hypothesis. The interesting case is SA-Trans-TVar with M = X and we have
+
+[DISPLAY Γ, X<:Q, ∆ ⊢ Q <: N as a subderivation. Applying the inner induction hy- ⏎ ▶ ⏎ pothesis to this subderivation yields Γ, X<:P, ∆ ⊢ Q <: N. Also, applying ⏎ ▶]
+
+    weakening (Lemma 28.4.1, part 2) to the second given derivation yields
+
+[DISPLAY Γ, X<:P, ∆ ⊢ P <: Q. Now, by part (1) of the outer induction hypothesis ⏎ ▶ ⏎ (with the same Q), we have Γ, X<:P, ∆ ⊢ P <: N. Rule SA-Trans-TVar yields ⏎ ▶ ⏎ Γ, X<:P, ∆ ⊢ X <: N, as required. | □ ⏎ ▶]
+
+28.4.3 Exercise [«««« 3]: There is another reasonable variant of the quantifier subtyping rule that is a bit more flexible than the kernel F<: rule but substantially less so than the full F<: rule:
+
+[RULE (S-All)] premises: ()  conclusion: (Γ ⊢ S1 <: T1 ‖ Γ ⊢ T1 <: S1 ‖ Γ, X<:T1 ⊢ S2 <: T2)
+
+This rule is close to the kernel F<: variant, but instead of requiring that the bounds of the two quantifiers be syntactically identical, it demands only that they be equivalent—each a subtype of the other. The difference between the kernel rule and this one actually appears only when we enrich the language with some construct whose subtyping rules generate non-trivial equivalence classes, such as records. For example, in pure kernel F<: with records, the type ∀X<:{a:Top,b:Top}.X would not be a subtype of ∀X<:{b:Top,a:Top}.X, whereas with the above rule it would be. Is subtyping decidable for the system
+
+[DISPLAY with this rule? | □]
+
+## SECTION 28.5 Undecidability of Full F<:
+
+We established in the previous section that the algorithmic subtyping rules for full F<: are sound and complete—that is, that the smallest relation closed under these rules contains the same statements as the smallest relation closed under the original declarative rules. This leaves the question of whether an algorithm implementing these rules terminates on all inputs. Unfortunately— and, to many people at the time this was discovered, quite surprisingly—it does not. 28.5.1 Exercise [«]: If the algorithmic rules for full F<: do not define an algorithm that always terminates, then clearly the proof of termination for the kernel F<: algorithm cannot be carried over to the rules for the full system. Precisely
+
+[DISPLAY where does it break down? | □]
+
+    Here is an example, due to Ghelli (1995), that makes the subtyping algorithm diverge. We first define the following abbreviation:
+
+    ¬S = ∀X<:S.X. The crucial property of the ¬ operator is that it allows the left- and right-hand sides of subtyping statements to be swapped.
+
+[DISPLAY 28.5.2 | Fact: Γ ⊢¬S <: ¬T iff Γ ⊢ T <: S. | □ ⏎ Proof: Exercise [«« 3]. | □]
+
+Now, define a type T as follows:
+
+    T = ∀X<:Top. ¬(∀Y<:X.¬Y). If we use the algorithmic subtyping rules bottom-to-top to attempt to construct a subtyping derivation for the statement
+
+[DISPLAY X <:T | ⊢ | X | <: | ∀X <:X .¬X ⏎ 0 | ▶ | 0 | 1 | 0 | 1]
+
+we end up in an infinite regress of larger and larger subgoals:
+
+[DISPLAY X <:T | ⊢ | X | <: | ∀X <:X .¬X ⏎ 0 | ▶ | 0 | 1 | 0 | 1 ⏎ X <:T | ⊢ | ∀X <:Top. ¬(∀X <:X .¬X ) | <: | ∀X <:X .¬X ⏎ 0 | ▶ | 1 | 2 | 1 | 2 | 1 | 0 | 1 ⏎ X <:T, X <:X | ⊢ | ¬(∀X <:X .¬X ) | <: | ¬X ⏎ 0 | 1 | 0 | ▶ | 2 | 1 | 2 | 1 ⏎ X <:T, X <:X | ⊢ | X | <: | ∀X <:X .¬X ⏎ 0 | 1 | 0 | ▶ | 1 | 2 | 1 | 2 ⏎ X <:T, X <:X | ⊢ | X | <: | ∀X <:X .¬X ⏎ 0 | 1 | 0 | ▶ | 0 | 2 | 1 | 2]
+
+    etc. The renaming steps necessary to maintain the well-formedness of the context when new variables are added are performed tacitly here, choosing new names so as to clarify the pattern of regress. The crucial trick is the “rebounding” that occurs, for instance, between the second and third lines, where the bound of X1 on the left-hand side changes from Top in line 2 to X0 in line 3. Since the whole left-hand side in line 2 is itself the upper-bound of X0, this re-bounding creates a cyclic pattern where longer and longer chains of variables in the context must be traversed on each loop. (The reader is cautioned not to look for semantic intuitions behind this example; in particular, ¬T is a negation only in a syntactic sense.)
+
+    Worse yet, not only does this particular algorithm fail to terminate on some inputs, it can be shown (Pierce, 1994) that there is no algorithm that is sound and complete for the original full F<: subtype relation and that terminates on all inputs. The proof of this fact is too large for this book. However, to get a sense of its flavor, let’s look at one more example. 28.5.3 Definition: The positive and negative occurrences in a type T are defined as follows. T itself is a positive occurrence in T. If T1→T2 is a positive (respectively, negative) occurrence, then T1 is a negative (resp. positive) occurrence and T2 is a positive (negative) occurrence. If ∀X<:T1.T2 is a positive (respectively, negative) occurrence, then T1 is a negative (resp. positive) occurrence and T2 is a positive (negative) occurrence. The positive and negative occur-
+
+[DISPLAY rences in a subtyping statement Γ ⊢ S <: T are defined as follows: the type S]
+
+and the bounds of type variables in Γ are negative occurrences. The type T is
+
+[DISPLAY a positive occurrence. | □]
+
+    The words “positive” and “negative” come from logic. According to the wellknown Curry-Howard correspondence between propositions and types (§9.4), the type S→T corresponds to the logical proposition S ⇒ T, which, by the definition of logical implication, is equivalent to ¬S ∨ T. The subproposition S here is obviously in a “negative” position—that is, inside of an odd number of negations—if and only if the whole implication appears inside an even number of negations. Note that a positive occurrence in T corresponds to a negative occurrence in ¬T.
+
+[DISPLAY 28.5.4 | Fact: If X occurs only positively in S and negatively in T, then X<:U ⊢ S <: T ⏎ iff ⊢ [X , U]S <: [X , U]T. | □ ⏎ Proof: Exercise [«« 3]. | □]
+
+    Now, let T be the following type
+
+    T = ∀X0<:Top.∀X1<:Top.∀X2<:Top.
+
+[DISPLAY ¬(∀Y0<:X0.∀Y1<:X1.∀Y2<:X2.¬X0)]
+
+and consider the subtyping statement
+
+[DISPLAY ⊢ | T | <: | ∀X0<:T.∀X1<:P.∀X2<:Q. ⏎ ¬(∀Y0<:Top.∀Y1<:Top.∀Y2<:Top. ⏎ ¬(∀Z0<:Y0.∀Z1<:Y2.∀Z2<:Y1. U)).]
+
+We can think of this statement as a description of the state of a simple computer. The variables X1 and X2 are the “registers” of this machine. Their current contents are the types P and Q. The “instruction stream” of the machine is the third line: the first instruction is encoded in the bounds (Y2 and Y1— note their order) of the variables Z1 and Z2, and the unspecified type U is the remaining instructions in the program. The type T, the nested negations, and the bound variables X0 and Y0 here play much the same role as their counterparts in the simpler example above: they allow us to “turn the crank” and get back to a subgoal of the same shape as the original goal. One turn of the crank will correspond to one cycle of our machine.
+
+    In this example, the instruction at the front of the instruction stream encodes the command “switch the contents of registers 1 and 2.” To see this, we use the two facts stated above to calculate as follows. (The values P and Q in the two registers are highlighted, to make them easier to follow.)
+
+[DISPLAY ⊢ | T ⏎ <: | ∀X0<:T.∀X1<: P .∀X2<: Q . ⏎ ¬(∀Y0<:Top.∀Y1<:Top.∀Y2<:Top. ⏎ ¬(∀Z0<:Y0.∀Z1<:Y2.∀Z2<:Y1. U))]
+
+    iff ⊢ ¬(∀Y0<:T.∀Y1<: P .∀Y2<: Q .¬T)
+
+[DISPLAY <: | ¬(∀Y0<:Top.∀Y1<:Top.∀Y2<:Top. | by Fact 28.5.4 ⏎ ¬(∀Z0<:Y0.∀Z1<:Y2.∀Z2<:Y1. U))]
+
+    iff ⊢ (∀Y0<:Top.∀Y1<:Top.∀Y2<:Top.
+
+[DISPLAY ¬(∀Z0<:Y0.∀Z1<:Y2.∀Z2<:Y1. U)) ⏎ <: | (∀Y0<:T.∀Y1<: P .∀Y2<: Q .¬T) | by Fact 28.5.2]
+
+    iff ⊢ ¬(∀Z0<:T.∀Z1<: Q .∀Z2<: P . U))
+
+[DISPLAY <: | ¬T | by Fact 28.5.4]
+
+    iff ⊢ T
+
+[DISPLAY <: | (∀Z0<:T.∀Z1<: Q .∀Z2<: P . U)) | by Fact 28.5.2]
+
+Note that, at the end of the derivation, not only have the values P and Q switched places, but the instruction that caused this to happen has been used up in the process, leaving U at the front of the instruction stream to be “executed” next. By choosing a value of U that begins in the same way as the instruction we just executed
+
+    U = ¬(∀Y0<:Top.∀Y1<:Top.∀Y2<:Top.
+
+[DISPLAY ¬(∀Z0<:Y0.∀Z1<:Y2.∀Z2<:Y1. U′))]
+
+we can perform another swap and return the registers to their original state before continuing with U′. Alternatively, we can choose other values for U that cause different sorts of behavior. For example, if
+
+    U = ¬(∀Y0<:Top.∀Y1<:Top.∀Y2<:Top.
+
+[DISPLAY ¬(∀Z0<:Y0.∀Z1<:Y1.∀Z2<:Y2. Y1))]
+
+then, on the next cycle of the machine, the current value of register 1, i.e., Q, will appear in the position of U—in effect, performing an “indirect branch” through register 1 to the stream of instructions represented by Q. Conditional constructs and arithmetic (successor, predecessor, and zero-test) can be encoded using a generalization of this trick.
+
+    Putting all of this together, we arrive at a proof of undecidability via a reduction from two-counter machines—a simple variant on ordinary Turing machines, consisting of a finite control and two counters, each holding a natural number—to subtyping statements. 28.5.5 Theorem [Pierce, 1994]: For each two-counter machine M, there exists a subtyping statement S(M) such that S(M) is derivable in full F<: iffthe execution
+
+[DISPLAY of M halts. | □]
+
+    Thus, if we could decide whether any subtype statement is provable, then we could also decide whether any given two-counter machine will eventually halt. Since the halting problem for two-counter machines is undecidable (cf. Hopcroft and Ullman, 1979), so is the subtyping problem for full F<:.
+
+    We should emphasize, again, that the undecidability of the subtype relation does not imply that the semi-algorithm for subtyping developed in §28.4
+
+[DISPLAY is either unsound or incomplete. If the statement Γ ⊢ S <: T is provable ac-]
+
+cording to the declarative subtyping rules, then the algorithm will definitely
+
+[DISPLAY terminate and yield true. If Γ ⊢ S <: T is not provable according to the declar-]
+
+ative subtyping rules, then the algorithm will either diverge or yield false. The point is that a given subtyping statement may fail to be provable from the algorithmic rules in two different ways: either by generating an infinite sequence of subgoals (meaning that there is no finite derivation with this
+
+[DISPLAY conclusion) or else by leading to an obvious inconsistency like Top <: S→T.]
+
+The subtyping algorithm can detect one of these cases, but not the other.
+
+    Does the undecidability of full F<: mean that the system is useless in practice? Actually, it is generally held that the undecidability of F<: is not, per se, a terribly serious deficiency. For one thing, it has been shown (Ghelli, 1995) that, in order to cause the subtype checker to diverge, we must present it with a goal with three quite special properties, each one of which is difficult to imagine programmers creating by accident. Also, there are a number of popular languages whose typechecking or type reconstruction problems are, in principle, either extremely expensive—like ML and Haskell, as we saw in §22.7—or even undecidable, like C++ and λProlog (Felty, Gunter, Hannan, Miller, Nadathur, and Scedrov, 1988). In fact, experience has shown the lack of joins and meets mentioned in the following section (cf. Exercise 28.6.3) to be a significantly more problematic shortcoming of full F<:than its undecidability. 28.5.6 Exercise [««««]: (1) Define a variant of full F<: with no Top type but with both X<:T and X bindings for variables (i.e., with both bounded and unbounded quantification); this variant is called completely bounded quantification. (2) Show that the subtype relation for this system is decidable. (3) Does this restriction offer a satisfactory solution to the basic problems raised in this section? In particular, does it work for languages with additional features
+
+[DISPLAY such as numbers, records, variants, etc.? | □]
+
+[FIGURE Figure 28-5: Join and meet algorithms for kernel F<:  (image: assets/fig/fig_p454_0.png)]
+
+## SECTION 28.6 Joins and Meets
+
+[→∀<:Top] We saw in §16.3 that a desirable property of languages with subtyping is the existence of a join for every pair of types S and T—that is, a type J that is minimal among all the common supertypes of S and T. We show in this section that the subtype relation of kernel F<: does indeed have a join for every S and T, as well as a meet for every S and T with at least one subtype in common, by giving algorithms for calculating them. (On the other hand, both of these properties fail for full F<:; see Exercise 28.6.3.)
+
+    We write Γ ⊢ S ∨ T = J for “J is the join of S and T in context Γ” and Γ ⊢ S ∧ T = M for “M is the meet of S and T in Γ.” The algorithms for calculating these relations are defined simultaneously, in Figure 28-5. Note that some of the cases in each definition overlap; to read the definitions as deterministic algorithms, we stipulate that the first clause that applies is always chosen.
+
+    It is easy to check that ∨ and ∧ are total functions, in the sense that ∨ always returns a type and ∧ either returns a type or fails. We just observe that the total weight (cf. Definition 28.3.4) of S and T with respect to Γ is always reduced in recursive calls.
+
+    Now let us verify that these definitions actually calculate joins and meets. The argument is divided into two parts: Proposition 28.6.1 shows that the calculated join is an upper bound of S and T and the meet (when it exists) is a lower bound; Proposition 28.6.2 then shows that the calculated join is less than every common upper bound of S and T and that the meet is greater than every common lower bound (and exists whenever S and T have a common lower bound).
+
+[28.6.1] Proposition:
+
+[DISPLAY 1. If Γ ⊢ S ∨ T = J, then Γ ⊢ S <: J and Γ ⊢ T <: J. ⏎ 2. If Γ ⊢ S ∧ T = M, then Γ ⊢ M <: S and Γ ⊢ M <: T. | □]
+
+Proof: By a straightforward induction on the size of a derivation of Γ ⊢ S ∨ T = J or Γ ⊢ S ∧ T = M (i.e., the number of recursive calls needed to calculate
+
+[DISPLAY J or M). | □]
+
+[28.6.2] Proposition:
+
+[DISPLAY 1. If Γ ⊢ S <: V and Γ ⊢ T <: V, then Γ ⊢ S ∨ T = J for some J with Γ ⊢ J <: V. ⏎ 2. If Γ ⊢ L <: S and Γ ⊢ L <: T, then Γ ⊢ S ∧ T = M for some M with ⏎ Γ ⊢ L <: M. | □]
+
+Proof: It is easiest to prove the two parts by simultaneous induction on the
+
+[DISPLAY total sizes of algorithmic derivations of Γ ⊢ S <: V and Γ ⊢ T <: V for part 1 ⏎ ▶ | ▶ ⏎ and of Γ ⊢ L <: S and Γ ⊢ L <: T for part 2. (Theorem 28.3.3 assures us that ⏎ ▶ | ▶]
+
+these algorithmic counterparts of the given derivations always exist.) 1. If either of the two derivations is an instance of SA-Top, then V = Top and
+
+[DISPLAY the desired result, Γ ⊢ J <: V, is immediate. ⏎ If the derivation of Γ ⊢ T <: V is an instance of SA-Refl-TVar, then T = V. ⏎ ▶ ⏎ But then the first given derivation tells us that Γ ⊢ S <: V = T, so the first]
+
+    clause in the definition of the join applies, giving us Γ ⊢ S ∨ T = T and
+
+[DISPLAY satisfying the requirements. Similarly, if the derivation of Γ ⊢ S <: V is an ⏎ ▶]
+
+    instance of SA-Refl-TVar, then S = V. But then the second given derivation
+
+[DISPLAY tells us that Γ ⊢ T <: V = S, so the second clause in the definition of the]
+
+    join applies, giving us Γ ⊢ S ∨ T = S and again satisfying the requirements.
+
+[DISPLAY If the derivation of Γ ⊢ S <: V ends with an instance of SA-Trans-TVar,]
+
+    then we have S = X with X<:U ∈ Γ and a subderivation of Γ ⊢ U ∨ T = J.
+
+    The third clause in the definition of the join gives us Γ ⊢ S ∨ T = J, and
+
+[DISPLAY the induction hypothesis yields Γ ⊢ J <: V. Similarly if the derivation of ⏎ Γ ⊢ T <: V ends with SA-Trans-TVar.]
+
+It is now easy to check, from the form of the algorithmic subtyping rules, that the only remaining possibilities are that both of the given derivations end with either SA-Arrow or SA-All. If both end with SA-Arrow, then we have S = S1→S2, T = T1→T2, and
+
+[DISPLAY V = V →V , with Γ ⊢ V | <: S , Γ ⊢ S | <: V , Γ ⊢ V | <: T , and Γ ⊢ ⏎ 1 | 2 | ▶ | 1 | 1 | ▶ | 2 | 2 | ▶ | 1 | 1 | ▶ ⏎ T2 <: V2. By part (2) of the induction hypothesis, Γ ⊢ S1 ∧ T1 = M1 for ⏎ some M1 with Γ ⊢ V1 <: M1, and by part (1), Γ ⊢ S2 ∨ T2 = J2 for some ⏎ J2 with Γ ⊢ J2 <: V2. The fifth clause in the definition of joins gives us ⏎ Γ ⊢ S1→S2 ∨ T1→T2 = M1→J2, and we obtain Γ ⊢ M1→J2 <: V1→V2 by]
+
+S-Arrow. Finally, if both of the given derivations end with SA-All, then we have S = ∀X<:U .S , T = ∀X<:U →T , and V = ∀X<:U .V , with Γ, X<:U ⊢
+
+[DISPLAY 1 | 2 | 1 | 2 | 1 | 2 | 1 ▶ ⏎ S <: V and Γ, X<:U ⊢ T <: V . By part (1) of the induction hypothesis, ⏎ 2 | 2 | 1 ▶ 2 | 2 ⏎ Γ, X<:U | ⊢ S | ∨ T | = J with Γ, X<:U | ⊢ J | <: V . The sixth clause ⏎ 1 | 2 | 2 | 2 | 1 ▶ | 2 | 2]
+
+in the definition of joins gives us J = ∀X<:U1.J2, and we obtain Γ ⊢
+
+[DISPLAY ∀X<:U1.J2 <: ∀X<:U1.V2 by S-All. ⏎ 2. If the derivation of Γ ⊢ L <: T ends in SA-Top, then T is Top, so Γ ⊢ S <: T ⏎ ▶]
+
+and, from the first clause of the definition of the meet, Γ ⊢ S ∧ T = S.
+
+[DISPLAY But, from the other given derivation, we know that Γ ⊢ L <: S, so we are ⏎ finished. Similarly if the derivation of Γ ⊢ L <: S ends in SA-Top. ⏎ ▶ ⏎ If the derivation of Γ ⊢ L <: S ends in SA-Refl-TVar, then L = S and the ⏎ ▶ ⏎ other given derivation tells us Γ ⊢ L = S <: T, from which the definition of]
+
+the meet yields Γ ⊢ S ∧ T = S and we are done. Similarly if the derivation
+
+[DISPLAY of Γ ⊢ L <: T ends in SA-Refl-TVar. ⏎ ▶]
+
+The only remaining possibilities are that both of the given derivations end with SA-Trans-TVar, SA-Arrow, or SA-All. If both derivations end with SA-Trans-TVar, then we have L = X with
+
+[DISPLAY X<:U ∈ Γ and two subderivations Γ ⊢ U <: S and Γ ⊢ U <: T. By part (2) ⏎ ▶ | ▶ ⏎ of the induction hypothesis, Γ ⊢ U <: M, from which we obtain Γ ⊢ L <: M]
+
+from S-TVar and transitivity. If both derivations end with SA-Arrow, then we have S = S1→S2, T =
+
+[DISPLAY T →T , and L = L →L , with Γ ⊢ S <: L , Γ ⊢ L <: S , Γ ⊢ T <: L , and ⏎ Γ ⊢ L <: T . By part (1) of the induction hypothesis, Γ ⊢ S ∨ T = J ⏎ for some J1 with Γ ⊢ J1 <: L1, and by part (2), Γ ⊢ S2 ∧ T2 = M2 for some ⏎ M2 with Γ ⊢ L2 <: M2. The definition of meets tells us that Γ ⊢ S1→S2 ∧ ⏎ T1→T2 = J1→M2, and we obtain Γ ⊢ L1→L2 <: J1→M2 by S-Arrow. ⏎ The case where both derivations end with SA-All is similar. | □]
+
+28.6.3 Exercise [Recommended, «««]: Consider the pair of types (due to Ghelli, 1990) S = ∀X<:Y→Z.Y→Z and T = ∀X<:Y′→Z′.Y′→Z′ and the context Γ = Y<:Top, Z<:Top, Y′<:Y, Z′<:Z. (1) In full F<:, how many types are there that are subtypes of both S and T under Γ? (2) Show that, in full F<:, the types S and T have no meet under Γ. (3) Find a pair of types that has no join under Γ
+
+[DISPLAY in full F<:. | □]
+
+## SECTION 28.7 Bounded Existentials
+
+To extend the kernel F<: typechecking algorithm to a language with existential types, we must deal with one additional subtlety. Recall the declarative elimination rule for existentials:
+
+[RULE (T-Unpack)] premises: ()  conclusion: (Γ ⊢ t1 : {∃X<:T11,T12} ‖ Γ, X<:T11, x:T12 ⊢ t2 : T2)
+
+    In §24-1 we remarked that the type variable X appears in the context in which t2’s type is calculated in the second premise but not in the context of the rule’s conclusion. This means that the type T2 must not contain X free, since any free occurrences of X will be out of scope in the conclusion. This point was discussed in more detail in §25.5, where we observed that the change in the context from premise to conclusion corresponds to a negative shift of variable indices in T2, when we represent types in the nameless deBruijn format; this shift will fail if T2 happens to contain X free.
+
+    What are the implications of this observation for a minimal typing algorithm for a language with existentials? In particular, what should we do with an expression like t = let {X,x} = p in x, where p has type {∃X,Nat→X}? The most natural type of the body x is Nat→X, which mentions the bound variable X. However, according to the declarative typing relation (with the subsumption rule), x also has the types Nat→Top and Top. Since neither of these mentions X, the whole term t can legally be assigned the types Nat→Top and Top in the declarative system. More generally, we are always free to promote the body of an unpacking expression to any type that does not involve the bound type variable X and then apply T-Unpack. So, if we want our minimal typing algorithm to be complete, it should not simply fail when it encounters an unpacking expression where the minimal type T2 of the body contains a free occurrence of the bound variable X. Instead, it should try to promote T2 to some supertype that does not mention X. The key observation that we need to make this work is that the set of X-free supertypes of a given type always has a minimal element, as the following exercise (whose solution is due to Ghelli and Pierce, 1998) shows. 28.7.1 Exercise [«««]: Give an algorithm for calculating, in kernel F<: with bounded existentials, the minimal X-free supertype of a given type T with respect to a
+
+[DISPLAY context Γ, written RX,Γ(T). | □]
+
+    The algorithmic typing rule for existential elimination can now be written like this:
+
+[RULE (TA-Unpack)] premises: ()  conclusion: (Γ ⊢ t : T ‖ Γ ⊢ T ⇑ {∃X<:T ,T } ; ▶ 1 ‖ 1 ‖ ▶ 1 ‖ 11 ‖ 12 ; Γ, X<:T , x:T ‖ ⊢ t : T ‖ R ‖ Γ ‖ (T ) = T′ ; 11 ‖ 12 ▶ 2 ‖ 2 ‖ X, ( , X<:T11, x:T12) ‖ 2 ‖ 2 ; ▶ ‖ 1 ‖ 2 ‖ 2)
+
+    For full F<: with bounded existentials, the situation is more problematic, as might be expected. Ghelli and Pierce (1998) give an example of a type T, a context Γ, and a variable X such that the set of X-free supertypes T under Γ has no minimal element. It immediately follows that the typing relation for this system lacks minimal types. 28.7.2 Exercise [«««]: Show that the subtyping relation for a variant of full F<: with just bounded existential types (no universal types) is also undecidable. □
+
+## SECTION 28.8 Bounded Quantification and the Bottom Type
+
+The addition of a minimal Bot type (§15.4) somewhat complicates the metatheoretic properties of F<:. The reason for this is that, in a type of the form ∀X<:Bot.T, the variable X is actually a synonym for Bot inside T, since X is a subtype of Bot by assumption and Bot is a subtype of X by the rule S-Bot. This, in turn, means that pairs of types such as ∀X<:Bot.X→X and ∀X<:Bot.Bot→Bot are equivalent in the subtype relation, even though they are not syntactically identical. Moreover, if the ambient context contains the assumptions X<:Bot and Y<:Bot, then the types X→Y and Y→X are equivalent even though neither of them mentions Bot explicitly. Despite these difficulties, the essential properties of kernel F<: can still be established in the presence of Bot. Details can be found in Pierce (1997a).
+

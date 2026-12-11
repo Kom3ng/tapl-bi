@@ -1,0 +1,1412 @@
+# CHAPTER A: Solutions to Selected Exercises
+
+3.2.4 Solution: |Si+1| = |Si|3 + |Si| × 3 + 3, and |S0| = 0. So |S3| = 59439. 3.2.5 Solution: A straightforward inductive proof does the trick. When i = 0, there is nothing to prove. Next, supposing that i = j + 1, for some j ≥ 0, and that Sj ⊆Si, we must show that Si ⊆Si+1—that is, for any term t ∈Si, we must show t ∈Si+1. So suppose we have t ∈Si. By the definition of Si as the union of three sets, we know that t must have one of three forms: 1. t ∈{true, false, 0}. In this case, we obviously have t ∈Si+1, by the
+
+    definition of Si+1. 2. t = succ t1, pred t1, or iszero t1, where t1 ∈Sj. Since Sj ⊆Si by the
+
+    induction hypothesis, we have t1 ∈Si, so t ∈Si+1 by definition of Si+1. 3. t = if t1 then t2 else t3, where t1, t2, t3 ∈Sj. Again, since Sj ⊆Si by
+
+    the induction hypothesis, we have t ∈Si+1, by the definition of Si+1. 3.3.4 Solution: (We give the argument just for the depth-induction principle; the others are similar.) We are told that, for each term s, if P(r) for all r with smaller depth than s, then P(s); we must now prove that P(s) holds for all s. Define a new predicate Q on natural numbers as follows:
+
+    Q(n) = ∀s with depth(s) = n. P(s) Now use natural number induction (2.4.2) to prove that Q(n) holds for all n. 3.5.5 Solution: Suppose P is a predicate on derivations of evaluation statements.
+
+    If, for each derivation D,
+
+[DISPLAY given P(C) for all immediate subderivations C ⏎ we can show P(D),]
+
+    then P(D) holds for all D.
+
+[3.5.10] Solution:
+
+[RULE ] premises: ()  conclusion: (t→ t′ ; t→∗ t′ ; t→∗ t ; t→∗ t′ ‖ t′ →∗ t′′)
+
+3.5.13 Solution: (1) 3.5.4 and 3.5.11 fail. 3.5.7, 3.5.8, and 3.5.12 remain valid. (2) Now just 3.5.4 fails; the rest remain valid. The interesting fact in the second part is that, even though single-step evaluation becomes nondeterministic in the presence of this rule, the final results of multi-step evaluation are still deterministic: all roads lead to Rome. Indeed, a rigorous proof of this fact is not very hard, though it is not as trivial as before. The main observation is that the single-step evaluation relation has the so-called diamond property: A.1 Lemma [Diamond Property]: If r→ s and r→ t, with s ≠ t, then there is
+
+[DISPLAY some term u such that s→ u and t→ u. | □]
+
+Proof: From the evaluation rules, it is clear that this situation can arise only when r has the form if r1 then r2 else r3. We proceed by induction on the pair of derivations used to derive r→ s and r→ t, with a case analysis on the final rules in both derivations. Case i: Suppose r→ s by E-IfTrue and r→ t by E-Funny2. Then, from the forms of these rules, we know that s = r2 and that t = if true then r′2 else r3, where r2 → r′2. But then choosing u = r′2 gives us what we need, since we know that s→ r′2 and we can see that t→ r′2 by E-IfTrue. Case ii: Suppose the final rule in the derivations of both r→ s and r→ t is E-If. By the form of E-If, we know s must have the form if r′1 then r2 else r3 and t must have the form if r′′1 then r2 else r3, where r1 → r′1 and r1 → r′′1 . But then, by the induction hypothesis, there is some term r′′′1 with r′1 → r′′′1 and r′′1 → r′′′1 . We can complete the argument for this case by taking u = if r′′′1 then r2 else r3 and observing that s→ u and t→ u by E-If.
+
+[DISPLAY The arguments for the other cases are similar. | □]
+
+    The proof of uniqueness of results now follows by a straightforward “diagram chase.” Suppose that r→∗ s and r→∗ t.
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+Then we can use Lemma A.1 to “pull together” s1 and t1
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | u2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+then use it to pull together s2 and u2 and again to pull together u2 and t2
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | u2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+and so on until we have pulled together s and t, building a complete large diamond out of individual single-step diamonds.
+
+    It follows that, if r can be evaluated to v and to w, then they must be the same (they are both normal forms, so the only way they can evaluate to the same thing is to start out the same). 3.5.14 Solution: By induction on the structure of t. Case: t is a value Since every value is in normal form, this case cannot occur. Case: t = succ t1 Looking at the evaluation rules, we find that only the rule E-Succ could possibly be used to derive t→ t′ and t→ t′′ (all the other rules have lefthand sides whose outermost constructor is something other than succ). So there must be two subderivations with conclusions of the form t1 → t′1 and t1 → t′′1 . By the induction hypothesis (which applies because t1 is a subterm of t), we obtain t′1 = t′′1 . But then succ t′1 = succ t′′1 , as required. Case: t = pred t1 Here there are three evaluation rules (E-Pred, E-PredZero, and E-PredSucc) that might have been used to reduce t to t′ and t′′. Notice, however, that these rules do not overlap: if t matches the left-hand side of one rule, then it definitely does not match the left-hand side of the others. (For example, if t matches E-Pred, then t1 is definitely not a value, in particular not 0 or succ v.) This tells us that the same rule must have been used to derive t→ t′ and t→ t′′. If that rule was E-Pred, then we use the induction hypothesis as in the previous case. If it was E-PredZero or E-PredSucc, then the result is immediate. Case: Other cases Similar. 3.5.16 Solution: Let us use the metavariable t to range over the new set of terms extended with wrong (including all terms with wrong as a subphrase), and g to range over the original set of “good” terms that do not involve wrong. Write t -w→ t′ for the new evaluation relation augmented with wrong transitions, and g→o g′ for the original form of evaluation. Now, the claim that the two treatments agree can be formulated precisely as follows: any (original) term whose evaluation gets stuck in the original semantics will evaluate to wrong in the new semantics, and vice versa. Formally:
+
+[DISPLAY o | w]
+
+A.2 Proposition: For all original terms g, (g→∗ g′, where g′ is stuck) iff (g→∗
+
+[DISPLAY wrong). | □]
+
+    To prove this, we proceed in several steps. First, we remark that the new transitions we have added do not invalidate Theorem 3.5.14.
+
+[DISPLAY A.3 | Lemma: The augmented evaluation relation is deterministic. | □]
+
+    This means that whenever g can take a single step to g′ in the original semantics, it can also step to g′ in the augmented semantics, and furthermore that g′ is the only term g can step to in the new semantics.
+
+    Next, we show that a term that is (already) stuck in the original semantics will always evaluate to wrong in the augmented semantics.
+
+[DISPLAY w ⏎ A.4 | Lemma: If g is stuck then g→∗ wrong. | □]
+
+Proof: By induction on the structure of g. Case: g = true, false, or 0 Can’t happen (we assumed that g is stuck). Case: g = if g1 then g2 else g3 Since g is stuck, g1 must be in normal form (or else E-If would apply). Clearly, g1 cannot be true or false (otherwise one of E-IfTrue or E-IfFalse would apply and g would not be stuck). Consider the remaining cases:
+
+    Subcase: g1 = if g11 then g12 else g13
+
+    Since g1 is in normal form and obviously not a value, it is stuck. The in-
+
+[DISPLAY w]
+
+    duction hypothesis tells us that g1 →∗ wrong. From this, we can construct
+
+[DISPLAY w]
+
+    a derivation of g→∗ if wrong then g2 else g3. Adding a final instance
+
+[DISPLAY w]
+
+    of rule E-If-Wrong yields g→∗ wrong, as required.
+
+    Subcase: g1 = succ g11
+
+    If g11 is a numeric value, then g1 is a badbool and rule E-If-Wrong im-
+
+    mediately yields g -w→ wrong. Otherwise, by definition g1 is stuck, and the
+
+[DISPLAY w]
+
+    induction hypothesis tells us that g1 →∗ wrong. From this derivation, we
+
+[DISPLAY w]
+
+    construct a derivation of g→∗ succ wrong. Adding a final instance of rule
+
+[DISPLAY w]
+
+    E-Succ-Wrong yields g→∗ wrong.
+
+    Other subcases:
+
+    Similar. Case: g = succ g1 Since g is stuck, we know (from the definition of values) that g1 must be in normal form and not a numeric value. There are two possibilities: either g1 is true or false, or else g1 itself is not a value, hence stuck. In the first case, rule E-Succ-Wrong immediately yields g -w→ wrong; in the second case, the
+
+[DISPLAY w]
+
+induction hypothesis gives us g1 →∗ wrong and we proceed as before. Other cases:
+
+[DISPLAY Similar. | □]
+
+    Lemmas A.3 and A.4 together give us the “only if” ( =⇒) half of Proposition A.2. For the other half, we need to show that a term that is “about to go wrong” in the augmented semantics is stuck in the original semantics. A.5 Lemma: If g -w→ t in the augmented semantics and t contains wrong as a
+
+[DISPLAY subterm, then g is stuck in the original semantics. | □]
+
+Proof: Straightforward induction on (augmented) evaluation derivations. □
+
+    Combining this with Lemma A.3 yields the “if” (⇐= ) half of Proposition A.2, and we are finished. 3.5.17 Solution: We prove the two directions of the “iff” separately, in Propositions A.7 and A.9. In each case, we begin with a technical lemma establishing some useful properties of multi-(small-)step evaluation. A.6 Lemma: If t1 →∗ t′1 then if t1 then t2 else t3 →∗ if t′1 then t2 else t3
+
+[DISPLAY (and similarly for the other term constructors). | □ ⏎ Proof: Easy induction. | □]
+
+[A.7] Proposition: If t ⇓ v then t→∗ v. □ Proof: By induction on the derivation of t ⇓ v, with a case analysis on the final rule used. Case B-Value: t = v Immediate. Case B-IfTrue: t = if t1 then t2 else t3
+
+[DISPLAY t1 ⇓ true ⏎ t2 ⇓ v]
+
+By the induction hypothesis, t1 →∗ true. By Lemma A.6,
+
+    if t1 then t2 else t3 →∗ if true then t2 else t3. By E-IfTrue, if true then t2 else t3 → t2. By the induction hypothesis, t2 →∗ v. The result then follows by the transitivity of→∗.
+
+[DISPLAY The other cases are similar. | □]
+
+[A.8] Lemma: If
+
+    if t1 then t2 else t3 →∗ v, then either t1 →∗ true and t2 →∗ v or t1 →∗ false and t3 →∗ v. Moreover, the evaluation sequences for t1 and t2 or t3 are strictly shorter than the given evaluation sequence. (And similarly for the other term constructors.) □ Proof: By induction on the length of the given evaluation sequence. Since a condition is not a value, there must be at least one step of evaluation. Proceed by case analysis on the final rule used in this step (note that it must be one of the If rules). Case E-If: if t1 then t2 else t3 → if t′1 then t2 else t3 →∗ v
+
+[DISPLAY t1 → t′1]
+
+By the induction hypothesis, either t′1 →∗ true and t2 →∗ v or t′1 →∗ false and t3 →∗ v. Adding the initial step t1 → t′1 to the derivation of t′1 →∗ true or t′1 →∗ false yields the desired result. It is easy to check that the resulting evaluation sequences are shorter than the original. Case E-IfTrue: if true then t2 else t2 → t2 →∗ v Immediate. Case E-IfFalse: if false then t2 else t2 → t3 →∗ v
+
+[DISPLAY Immediate. | □]
+
+[A.9] Proposition: If t→∗ v then t ⇓ v. □ Proof: By induction on the number of steps of small-step evaluation in the given derivation of t→∗ v.
+
+    If t→∗ v in 0 steps, then t = v and the result follows by B-Value. Otherwise, we proceed by case analysis on the form of t. Case: t = if t1 then t2 else t3 By Lemma A.8, either (1) t1 →∗ true and t2 →∗ v or (2) t1 →∗ false and t3 →∗ v. The arguments in both cases are similar, so suppose we have case (1). Lemma A.8 also tells us that the evaluation sequences for t1 →∗ true and t2 →∗ v are shorter than the given one for t, so the induction hypothesis applies, giving us t1 ⇓ true and t2 ⇓ v. From these, we can use rule B-IfTrue to derive t ⇓ v.
+
+[DISPLAY The cases for the other term constructors are similar. | □]
+
+4.2.1 Solution: Each time eval calls itself, it adds a try handler to the call stack. Since there is one recursive call for each step of evaluation, the stack will eventually overflow. In essence, wrapping the recursive call to eval in a try means that it is not a tail call, although it looks like one. A better (but less readable) version of eval is:
+
+[DISPLAY let rec eval t = ⏎ let t’opt = try ∃(eval1 t) with NoRuleApplies → None in ⏎ match t’opt with ⏎ ∃(t’) → eval t’ ⏎ | None → t]
+
+[5.2.1] Solution:
+
+[DISPLAY or = λb. λc. b tru c; ⏎ not = λb. b fls tru;]
+
+5.2.2 Solution:
+
+[DISPLAY scc2 = λn. λs. λz. n s (s z);]
+
+5.2.3 Solution:
+
+[DISPLAY times2 = λm. λn. λs. λz. m (n s) z; ⏎ Or, more compactly: ⏎ times3 = λm. λn. λs. m (n s);]
+
+5.2.4 Solution: Again, there is more than one way to do it:
+
+[DISPLAY power1 = λm. λn. m (times n) c1; ⏎ power2 = λm. λn. m n;]
+
+5.2.5 Solution:
+
+[DISPLAY subtract1 = λm. λn. n prd m;]
+
+5.2.6 Solution: Evaluating prd cn takes O(n) steps, since prd uses n to construct
+
+[DISPLAY a sequence of n pairs of numbers and then selects the first component of the ⏎ last pair of the sequence.]
+
+5.2.7 Solution: Here’s a simple one:
+
+[DISPLAY equal = λm. λn. ⏎ and (iszro (m prd n)) ⏎ (iszro (n prd m));]
+
+5.2.8 Solution: This is the solution I had in mind:
+
+[DISPLAY nil = λc. λn. n; ⏎ cons = λh. λt. λc. λn. c h (t c n); ⏎ head = λl. l (λh.λt.h) fls; ⏎ tail = λl. ⏎ fst (l (λx. λp. pair (snd p) (cons x (snd p))) ⏎ (pair nil nil)); ⏎ isnil = λl. l (λh.λt.fls) tru; ⏎ Here is a rather different approach: ⏎ nil = pair tru tru; ⏎ cons = λh. λt. pair fls (pair h t); ⏎ head = λz. fst (snd z); ⏎ tail = λz. snd (snd z); ⏎ isnil = fst;]
+
+5.2.9 Solution: We used if rather than test to prevent both branches of the conditional always being evaluated, which would make factorial diverge. To prevent this divergence when using test, we need to protect both branches by wrapping them in dummy lambda-abstractions. Since abstractions are values, our call-by-value evaluation strategy does not look underneath them, but instead passes them verbatim to test, which chooses one and passes it back. We then apply the whole test expression to a dummy argument, say c0, to force evaluation of the chosen branch.
+
+[DISPLAY ff = λf. λn. ⏎ test ⏎ (iszro n) (λx. c1) (λx. (times n (f (prd n)))) c0; ⏎ factorial = fix ff; ⏎ equal c6 (factorial c3); ⏎ ▶ (λx. λy. x)]
+
+5.2.10 Solution: Here’s a recursive function that does the job:
+
+[DISPLAY cn = λf. λm. if iszero m then c0 else scc (f (pred m)); ⏎ churchnat = fix cn;]
+
+A quick test that it works:
+
+[DISPLAY equal (churchnat 4) c4; ⏎ ▶ (λx. λy. x)]
+
+[5.2.11] Solution:
+
+[DISPLAY ff = λf. λl. ⏎ test (isnil l) ⏎ (λx. c0) (λx. (plus (head l) (f (tail l)))) c0; ⏎ sumlist = fix ff; ⏎ l = cons c2 (cons c3 (cons c4 nil)); ⏎ equal (sumlist l) c9; ⏎ ▶ (λx. λy. x)]
+
+A list-summing function can also, of course, be written without using fix:
+
+[DISPLAY sumlist’ = λl. l plus c0; ⏎ equal (sumlist l) c9; ⏎ ▶ (λx. λy. x)]
+
+5.3.3 Solution: By induction on the size of t. Assuming the desired property for terms smaller than t, we must prove it for t itself; if we succeed, we may conclude that the property holds for all t. There are three cases to consider: Case: t = x Immediate: |FV(t)| = |{x}| = 1 = size(t). Case: t = λx.t1 By the induction hypothesis, |FV(t1)| ≤ size(t1). We now calculate as follows: |FV(t)| = |FV(t1) \ {x}| ≤|FV(t1)| ≤ size(t1) < size(t). Case: t = t1 t2 By the induction hypothesis, |FV(t1)| ≤ size(t1) and |FV(t2)| ≤ size(t2). We now calculate as follows: |FV(t)| = |FV(t1) ∪ FV(t2)| ≤|FV(t1)| + |FV(t2)| ≤ size(t1) + size(t2) < size(t). 5.3.6 Solution: For full (non-deterministic) beta-reduction, the rules are:
+
+[RULE (E-AppAbs)] premises: (t1 → t′1 ; t t ‖ → t′ t)  conclusion: (1 2 ‖ 1 2 ; t2 → t′2 ; t t ‖ → t t′ ; 1 2 ‖ 1 2 ; (λx.t12) t2 → [x , t2]t12)
+
+(Note that the syntactic category of values is not used.)
+
+    For the normal-order strategy, one way of writing the rules is
+
+[RULE (E-AppAbs)] premises: (na1 → na′1 ; na t ‖ → na′ t ; 1 2 ‖ 1 2 ; t2 → t′2 ; nanf t ‖ → nanf t′)  conclusion: (1 2 ‖ 1 2 ; t1 → t′1 ; λx.t→ λx.t′ ; 1 ‖ 1 ; (λx.t12) t2 → [x , t2]t12)
+
+where the syntactic categories of normal forms, non-abstraction normal forms, and non-abstractions are defined as follows:
+
+[DISPLAY nf ::= | normal forms: ⏎ λx.nf ⏎ nanf ⏎ nanf ::= | non-abstraction normal forms: ⏎ x ⏎ nanf nf]
+
+[] na ::= non-abstractions:
+
+[DISPLAY x ⏎ t1 t2]
+
+(This definition is a bit awkward compared to the others. Normal-order reduction is usually defined by just saying “it’s like full beta-reduction, except that the left-most, outermost redex is always chosen first.”) The lazy strategy defines values as arbitrary abstractions—the same as call
+
+[] by value. The evaluation rules are:
+
+[RULE (E-AppAbs)] premises: (t1 → t′1 ; t t→ t′ t)  conclusion: (1 2 ‖ 1 2 ; (λx.t12) t2 → [x , t2]t12)
+
+[5.3.8] Solution:
+
+[RULE ] premises: (λx.t ⇓ λx.t ; t1 ⇓ λx.t12 ‖ t2 ⇓ v2 ‖ [x , v2]t12 ⇓ t′)  conclusion: (t1 t2 ⇓ t′)
+
+[6.1.1] Solution:
+
+[DISPLAY c0 = λ. λ. 0; ⏎ c2 = λ. λ. 1 (1 0); ⏎ plus = λ. λ. λ. λ. 3 1 (2 0 1); ⏎ fix = λ. (λ. 1 (λ. (1 1) 0)) (λ. 1 (λ. (1 1) 0)); ⏎ foo = (λ. (λ. 0)) (λ. 0);]
+
+6.1.5 Solution: The two functions can be defined as follows:
+
+[DISPLAY removenamesΓ(x) | = | the index of the rightmost x in Γ]
+
+removenamesΓ(λx.t1) = λ. removenamesΓ,x(t1) removenamesΓ(t1 t2) = removenamesΓ,x(t1) removenamesΓ,x(t2)
+
+[DISPLAY restorenamesΓ (k) | = | the kth name in Γ]
+
+restorenamesΓ (λ.t1) = λx. restorenamesΓ,x(t1)
+
+[DISPLAY where x is the first name not in dom(Γ)]
+
+restorenamesΓ (t1 t2) = restorenamesΓ,x(t1) restorenamesΓ,x(t2) The required properties of removenames and restorenames are proved by straightforward structural induction on terms.
+
+[6.2.2] Solution:
+
+[] 1. λ. λ. 1 (0 4)
+
+[] 2. λ. 0 3 (λ. 0 1 4)
+
+[6.2.5] Solution:
+
+    [0 , 1] (0 (λ.λ.2)) = 1 (λ. λ. 3)
+
+[DISPLAY i.e., | a (λx. λy. a)]
+
+    [0 , 1 (λ.2)] (0 (λ.1)) = (1 (λ.2)) (λ.(2 (λ.3)))
+
+[DISPLAY i.e., | (a (λz.a)) (λx.(a (λz.a))) ⏎ [0 , 1] (λ. 0 2) | = | λ. 0 2 ⏎ i.e., | λb. b a ⏎ [0 , 1] (λ. 1 0) | = | λ. 2 0 ⏎ i.e., | λa′. a a′]
+
+6.2.8 Solution: If Γ is a naming context, write Γ(x) for the index of x in Γ, counting from the right. Now, the property that we want is that removenamesΓ ([x , s]t) = [Γ(x) , removenamesΓ (s)](removenamesΓ(t)). The proof proceeds by induction on t, using Definitions 5.3.5 and 6.2.4, some simple calculations, and some easy lemmas about removenames and the other basic operations on terms. Convention 5.3.4 plays a crucial role in the abstraction case. 6.3.1 Solution: The only way an index could become negative would be if the variable numbered 0 actually occurred anywhere in the term we shift. But this cannot happen, since we’ve just performed a substitution for variable 0 (and since the term that we substituted for variable 0 was already shifted up, so it obviously cannot contain any instances of variable number 0). 6.3.2 Solution: The proof of equivalence of the presentations using indices and levels can be found in Lescanne and Rouyer-Degli (1995). De Bruijn levels are also discussed by de Bruijn (1972) and Filinski (1999, Section 5.2). 8.3.5 Solution: No: removing this rule breaks the progress property. If we really object to defining the predecessor of 0, we need to handle it in another way— e.g., by raising an exception (Chapter 14) if a program attempts it, or refining the type of pred to make clear that it can legally be applied only to strictly positive numbers, perhaps using intersection types (§15.7) or dependent types (§30.5). 8.3.6 Solution: Here’s a counterexample: the term (if false then true else 0) is ill-typed, but evaluates to the well-typed term 0. 8.3.7 Solution: The type preservation property for the big-step semantics is similar to the one we gave for the small-step semantics: if a well-typed term evaluates to some final value, then this value has the same type as the original term. The proof is similar to the one we gave. The progress property, on the other hand, now makes a much stronger claim: it says that every well-typed term can be evaluated to some final value—that is, that evaluation always terminates on well-typed terms. For arithmetic expressions, this happens to be the case, but for more interesting languages (languages involving general recursion, for example—cf. §11.11) it will often not be true. For such languages, we simply have no progress property: in effect, there is no way to tell the difference between reaching an error state and failing to terminate. This is one reason that language theorists generally prefer the small-step style.
+
+    A different alternative is to give a big-step semantics with explicit wrong transitions, in the style of Exercise 8.3.8. This style is used, for example, by Abadi and Cardelli for the operational semantics of their object calculus (Abadi and Cardelli, 1996, p. 87). 8.3.8 Solution: In the augmented semantics there are no stuck states at all—every non-value term either evaluates to another term in the ordinary way or else goes explicitly to wrong (this must be proved, of course)—so the progress property is trivial. The subject-reduction theorem, on the other hand, now tells us a little more. Since wrong has no type, saying that a well-typed term can evaluate only to another well-typed term tells us, in particular, that a well-typed term cannot take a step to wrong. In effect, the proof of the old progress theorem becomes part of the new proof of preservation. 9.2.1 Solution: Because the set of type expressions is empty (there is no base case in the syntax of types).
+
+[9.2.3] Solution: One such context is
+
+    Γ = f:Bool→Bool→Bool, x:Bool, y:Bool. In general, any context of the form
+
+    Γ = f:S→T→Bool, x:S, y:T where S and T are arbitrary types, will do the job. This sort of reasoning is central to the type reconstruction algorithm developed in Chapter 22. 9.4.1 Solution: T-True and T-False are introduction rules. T-If is an elimination rule. T-Zero and T-Succ are introduction rules. T-Pred and T-IsZero are elimination rules. Deciding whether succ and pred are introduction or elimination forms requires a little thought, since they can be viewed as both creating and using numbers. The key observation is that, when pred and succ meet, they make a redex. Similarly for iszero. 9.3.2 Solution: Suppose, for a contradiction, that the term x x does have a type T. Then, by the inversion lemma, the left-hand subterm (x) must have a type T1→T2 and the right-hand subterm (also x) must have type T1. Using the variable case of the inversion lemma, we find that x:T1→T2 and x:T1 must both come from assumptions in Γ. Since there can only be one binding for x in Γ, this means that T1→T2 = T1. But this means that size(T1) is strictly greater than size(T1→T2), an impossibility, and we have our contradiction.
+
+    Notice that if types were allowed to be infinitely large, then we could construct a solution to the equation T1→T2 = T1. We will return to this point in detail in Chapter 20.
+
+[DISPLAY 9.3.3 | Solution: Suppose that Γ ⊢ t : S and Γ ⊢ t : T. We show, by induction on a ⏎ derivation of Γ ⊢ t : T, that S = T.]
+
+Case T-Var: t = x
+
+[DISPLAY with x:T ∈ Γ]
+
+By case (1) of the inversion lemma (9.3.1), the final rule in any derivation of
+
+[DISPLAY Γ ⊢ t : S must also be T-Var, and S = T.]
+
+Case T-Abs: t = λy:T2.t1
+
+[DISPLAY T = T2→T1 ⏎ Γ, y:T2 ⊢ t1 : T1]
+
+By case (2) of the inversion lemma, the final rule in any derivation of Γ ⊢
+
+[DISPLAY t : S must also be T-Abs, and this derivation must have a subderivation with ⏎ conclusion Γ, y:T2 ⊢ t1 : S1, with S = T2→S1. By the induction hypothesis ⏎ (on the subderivation with conclusion (Γ, y:T2 ⊢ t1 : T1), we obtain S1 = T1,]
+
+from which S = T is immediate. Case T-App, T-True, T-False, T-If: Similar.
+
+[DISPLAY 9.3.9 | Solution: By induction on a derivation of Γ ⊢ t : T. At each step of the]
+
+induction, we assume that the desired property holds for all subderivations
+
+[DISPLAY (i.e., that if Γ ⊢ s : S and s→ s′, then Γ ⊢ s′ : S, whenever Γ ⊢ s : S is]
+
+proved by a subderivation of the present one) and proceed by case analysis on the last rule used in the derivation. Case T-Var: t = x x:T ∈ Γ Can’t happen (there are no evaluation rules with a variable as the left-hand side). Case T-Abs: t = λx:T1.t2 Can’t happen.
+
+[DISPLAY Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | Γ ⊢ t2 : T11 ⏎ T = T12]
+
+Looking at the evaluation rules in Figure 9-1 with applications on the lefthand side, we find that there are three rules by which t→ t′ can be derived: E-App1, E-App2, and E-AppAbs. We consider each case separately.
+
+    Subcase E-App1: t1 → t′1 t′ = t′1 t2
+
+    From the assumptions of the T-App case, we have a subderivation of the
+
+[DISPLAY original typing derivation whose conclusion is Γ ⊢ t1 : T11→T12. We can ⏎ apply the induction hypothesis to this subderivation, obtaining Γ ⊢ t′1 :]
+
+    T11→T12. Combining this with the fact (also from the assumptions of the
+
+[DISPLAY T-App case) that Γ ⊢ t2 : T11, we can apply rule T-App to conclude that ⏎ Γ ⊢ t′ : T.]
+
+    Subcase E-App2: t1 = v1 (i.e., t1 is a value)
+
+[DISPLAY t2 → t′2 ⏎ t′ = v1 t′2]
+
+    Similar.
+
+    Subcase E-AppAbs: t1 = λx:T11. t12
+
+[DISPLAY t2 = v2 ⏎ t′ = [x , v2]t12]
+
+    Using the inversion lemma, we can deconstruct the typing derivation for
+
+[DISPLAY λx:T11. t12, yielding Γ, x:T11 ⊢ t12 : T12. From this and the substitution ⏎ lemma (9.3.8), we obtain Γ ⊢ t′ : T12.]
+
+    The cases for boolean constants and conditional expressions are the same as in 8.3.3. 9.3.10 Solution: The term (λx:Bool. λy:Bool. y) (true true) is ill typed, but reduces to (λy:Bool.y), which is well typed.
+
+[11.2.1] Solution: t1 = (λx:Unit.x) unit
+
+[DISPLAY ti+1 | = | (λf:Unit→Unit. f(f(unit))) (λx:Unit.ti)]
+
+[11.3.2] Solution:
+
+[RULE (E-Wildcard)] premises: (Γ ⊢ t2 : T2)  conclusion: ((λ_:T11.t12) v2 → t12)
+
+The proof that these rules are derived from the abbreviation goes exactly like Theorem 11.3.1. 11.4.1 Solution: The first part is easy: if we desugar ascription using the rule t as T = (λx:T. x) t,x then it is straightforward to check that both the typing and the evaluation rules for ascription can be derived directly from the rules for abstraction and application.
+
+    If we change the evaluation rule for ascription to an eager version, then we need a more refined desugaring that delays evaluation of t until after the ascription has been thrown away. For example, we can use this one:
+
+[DISPLAY def]
+
+    t as T = (λx:Unit→T. x unit) (λy:Unit. t) where y is fresh. Of course, the choice of Unit here is inessential: any type would do.
+
+    The subtlety here is that this desugaring, though intuitively correct, does not give us exactly the properties of Theorem 11.3.1. The reason is that a desugared ascription takes two steps of evaluation to disappear, while the high-level rule E-Ascribe works in a single step. However, this should not surprise us: we can think of this desugaring as a simple form of compilation, and observe that the compiled forms of nearly every high-level construct require multiple steps of evaluation in the target language for each atomic reduction in the source language. What we should do, then, is weaken the requirements of 11.3.1 to demand only that each high-level evaluation step should be matched by some sequence of low-level steps:
+
+    if t→E t′, then e(t)→∗I e(t′).
+
+    A final subtlety is that the other direction—i.e., the fact that reductions of a desugared term can always be “mapped back” to reductions of the original term—requires a little care to state precisely, since the elimination of a desugared ascription takes two steps, and after the first step the low-level term does not correspond to the desugaring of either the original term with a high-level ascription or the term in which it has been eliminated. What is true, though, is that the first reduction of a desugared term can always be “completed” by taking it one more step to reach the desugaring of another high-level term. Formally, if e(t)→I s, then s→∗ e(t′), with t→E t′. 11.5.1 Solution: Here is what you need to add:
+
+[DISPLAY let rec eval1 ctx t = match t with ⏎ ... ⏎ | TmLet(fi,x,v1,t2) when isval ctx v1 → ⏎ termSubstTop v1 t2 ⏎ | TmLet(fi,x,t1,t2) → ⏎ let t1’ = eval1 ctx t1 in ⏎ TmLet(fi, x, t1’, t2) ⏎ ...]
+
+[→{}letp] (typed) Extends 11-8
+
+[FIGURE Figure A-1: Typed record patterns  (image: assets/fig/fig_p531_0.png)]
+
+[DISPLAY let rec typeof ctx t = ⏎ match t with ⏎ ... ⏎ | TmLet(fi,x,t1,t2) → ⏎ let tyT1 = typeof ctx t1 in ⏎ let ctx’ = addbinding ctx x (VarBind(tyT1)) in ⏎ (typeof ctx’ t2)]
+
+11.5.2 Solution: This definition doesn’t work very well. For one thing, it changes the order of evaluation: the rules E-LetV and E-Let specify a call-by-value order, where t1 in let x=t1 in t2 must be reduced to a value before we are allowed to substitute it for x and begin working on t2. For another thing, although the validity of the typing rule T-Let is preserved by this translation—this follows directly from the substitution lemma (9.3.8)—the property of ill-typedness of terms is not preserved. For example, the ill-typed term
+
+[DISPLAY let x = unit(unit) in unit]
+
+is translated to the well-typed term unit: since x does not appear in the body unit, the ill-typed subterm unit(unit) simply disappears. 11.8.2 Solution: One proposal for adding types to record patterns is summarized in Figure A-1. The typing rule for the generalized let construct, T-Let, refers to a separate “pattern typing” relation that (viewed algorithmically) takes a pattern and a type as input and, if it succeeds, returns a context giving appropriate bindings for the variables in the pattern. T-Let adds this context to the current context Γ during the typechecking of the body t2. (We assume throughout that the sets of variables bound by different fields of a record pattern are disjoint.)
+
+    Note that we can, if we like, refine the record pattern typing rule a little, allowing the pattern to mention fewer fields than will actually be provided by the value it will match:
+
+[RULE ] premises: ({ ‖ ∈1 } ⊆{ ‖ ∈1 } ; li i ..n ‖ kj j ..m ; : ‖ ∆ ; ∀ ∈1 ‖  ∃ ∈1 ‖ = ‖ ⊢ ‖ ⇒ ; i ..n. ‖ j ..m. li ‖  kj and ‖ pi ‖  Tj ‖ i ; (P-Rcd’))  conclusion: ({li=pi i ..n} ‖ {kj:Tj j ..m} ‖ 1, . . . , ‖ n)
+
+If we adopt this rule, we can eliminate the record projection form as a primitive construct, since it can now be treated as syntactic sugar:
+
+[DISPLAY def]
+
+    t.l = let {l=x}=t in x
+
+    Proving preservation for the extended system is almost the same as for the simply typed lambda-calculus. The only extension that we need is a lemma connecting the pattern typing relation with the run-time matching operation. If σ is a substitution and ∆ is a context with the same domain as σ, then
+
+[DISPLAY Γ ⊢ σ î ∆ means that, for each x ∈ dom(∆), we have Γ ⊢ σ(x) : ∆(x). ⏎ Lemma: If Γ ⊢ t : T and ⊢ p : T ⇒ ∆, then match(p, t) = σ, with]
+
+    Γ ⊢ σ î ∆. The extra notations we’ve introduced require a slight generalization of the standard substitution lemma (9.3.8):
+
+[DISPLAY Lemma: Γ, ∆ ⊢ t : T and Γ ⊢ σ î ∆, then Γ ⊢ σt : T.]
+
+The preservation argument for the C-Let rule now follows the same pattern as before, using these lemmas for the C-Let case.
+
+[11.9.1] Solution:
+
+[DISPLAY def ⏎ Bool | = | Unit+Unit ⏎ def ⏎ true | = | inl unit ⏎ def ⏎ false | = | inr unit ⏎ def]
+
+    if t0 then t1 else t2 = case t0 of inl x1 ⇒ t1 | inr x2 ⇒ t2
+
+[DISPLAY where x1 and x2 are fresh.]
+
+[11.11.1] Solution:
+
+[DISPLAY equal = ⏎ fix ⏎ (λeq:Nat→Nat→Bool. ⏎ λm:Nat. λn:Nat. ⏎ if iszero m then iszero n ⏎ else if iszero n then false ⏎ else eq (pred m) (pred n)); ⏎ ▶ equal : Nat → Nat → Bool ⏎ plus = fix (λp:Nat→Nat→Nat. ⏎ λm:Nat. λn:Nat. ⏎ if iszero m then n else succ (p (pred m) n)); ⏎ ▶ plus : Nat → Nat → Nat ⏎ times = fix (λt:Nat→Nat→Nat. ⏎ λm:Nat. λn:Nat. ⏎ if iszero m then 0 else plus n (t (pred m) n)); ⏎ ▶ times : Nat → Nat → Nat ⏎ factorial = fix (λf:Nat→Nat. ⏎ λm:Nat. ⏎ if iszero m then 1 else times m (f (pred m))); ⏎ ▶ factorial : Nat → Nat ⏎ factorial 5; ⏎ ▶ 120 : Nat]
+
+[11.11.2] Solution:
+
+[DISPLAY letrec plus : Nat→Nat→Nat = ⏎ λm:Nat. λn:Nat. ⏎ if iszero m then n else succ (plus (pred m) n) in ⏎ letrec times : Nat→Nat→Nat = ⏎ λm:Nat. λn:Nat. ⏎ if iszero m then 0 else plus n (times (pred m) n) in ⏎ letrec factorial : Nat→Nat = ⏎ λm:Nat. ⏎ if iszero m then 1 else times m (factorial (pred m)) in ⏎ factorial 5; ⏎ ▶ 120 : Nat]
+
+11.12.1 Solution: Surprise! Actually, the progress theorem does not hold. For example, the expression head[T] nil[T] is stuck—no evaluation rule applies to it, but it is not a value. In a full-blown programming language, this situation would be handled by making head[T] nil[T] raise an exception rather than getting stuck: we consider exceptions in Chapter 14. 11.12.2 Solution: Not quite all: if we erase the annotation on nil, then we lose the Uniqueness of Types theorem. Operationally, when the typechecker sees a nil it knows it has to assign it the type List T for some T, but it does not know how to choose T without some form of guessing. Of course, more sophisticated typing algorithms such as the one used by the OCaml compiler do precisely this sort of guessing. We will return to this point in Chapter 22. 12.1.1 Solution: In the case for applications. Suppose we are trying to show that t1 t2 is normalizing. We know by the induction hypothesis that both t1 and t2 are normalizing; let v1 and v2 be their normal forms. By the inversion lemma for the typing relation (9.3.1), we know that v1 has type T11→T12 for some T11 and T12. So, by the canonical forms lemma (9.3.4), v1 must have the form λx:T11.t12. But reducing t1 t2 to (λx:T11.t12) v2 does not give us a normal form, since the E-AppAbs rule now applies, yielding [x , v2]t12, so to finish the proof we must argue that this term is normalizable. But here we get stuck, since this term may, in general, be bigger than the original term t1 t2 (because the substitution can make as many copies of v2 as there are occurrences of x in t12). 12.1.7 Solution: Definition 12.1.2 is extended with two additional clauses:
+
+    • RBool(t) iff t halts.
+
+    • RT1 × T2(t) iff t halts, RT1(t.1), and RT2(t.2). The proof of Lemma 12.1.4 is extended with one additional case:
+
+    • Suppose that T = T1 × T2 for some T1 and T2. For the “only if” direction
+
+    ( =⇒) we suppose that RT(t) and we must show RT(t′), where t→ t′. We
+
+    know that RT1t.1 and RT2(t.2) from the definition of RT1 × T2. But the eval-
+
+    uation rules E-Proj1 and E-Proj2 tell us that t.1→ t′.1 and t.2→ t′.2,
+
+    so, by the induction hypothesis, RT1(t′.1) and RT2(t′.2). From these, the
+
+    definition of RT1 × T2 yields RT1 × T2(t′). The “if” direction is similar. Finally, we need to add some cases (one for each new typing rule) to the proof of Lemma 12.1.5:
+
+[DISPLAY Case T-If: | t = if t1 then t2 else t3 Γ ⊢ t1 : Bool ⏎ Γ ⊢ t2 : T | Γ ⊢ t3 : T ⏎ where Γ = x1:T1, . . . , xn:Tn]
+
+    Let σ = [x1 , v1] · · · [xn , vn]. By the induction hypothesis, we have
+
+    RBool(σt1), RT(σt2), and RT(σt3). By Lemma 12.1.3, σt1, σt2, and
+
+    σt3 are all normalizing; let us write v1, v2, and v3 for their values.
+
+    Lemma 12.1.4 gives us RBool(v1), RT(v2), and RT(v3). Also, σt itself is
+
+    clearly normalizing.
+
+    We now continue by induction on T.
+
+    • If T = A or T = Bool, then RT(σt) follows immediately from the fact
+
+[DISPLAY that σt is normalizing.]
+
+• If T = T1→T2, then we must show RT2σt s for an arbitrary s ∈ RT1.
+
+    So suppose s ∈ RT1. Then, by the evaluation rules for if expressions,
+
+    we see that either σt s→∗ v2 s or else σt s→∗ v3 s, depending
+
+    on whether v1 is true or false. But we know that RT2(v2 s) and
+
+    RT2(v3 s) by the definition of RT1→T2 and the fact that both RT1→T2v2
+
+    and RT1→T2v3. By Lemma 12.1.4, RT1→T2(σt s), as required. Case T-True: t = true T = Bool Immediate. Case T-False: t = false T = Bool Immediate.
+
+[DISPLAY Case T-Pair: | t = {t1,t2} | Γ ⊢ t1 : T1 | Γ ⊢ t2 : T2 | T = T1 × T2]
+
+By the induction hypothesis, RTi(σti) for i = 1, 2. Let vi be the normal form of each σti. Note, by Lemma 12.1.4, that RTi(vi). The evaluation rules for the first and second projections tell us that {σt1,σt2}.i→∗ vi, from which we obtain, by Lemma 12.1.4, that RTi({σt1,σt2}.i). The definition of RT1 × T2 yields RT1 × T2({σt1,σt2}), that is, RT1 × T2(σ{t1,t2}).
+
+[DISPLAY Case T-Proj1: | t = t0.1 | Γ ⊢ t0 : T1 × T2 | T = T1]
+
+Immediate from the definition of RT1 × T2.
+
+[13.1.1] Solution:
+
+## SECTION  a = { , } b = { , }
+
+[DISPLAY 0 | 0 | 0]
+
+13.1.2 Solution: No—calls to lookup with any index other than the one given to update will now diverge. The point is that we need to make sure we look up the value stored in a before we overwrite it with the new function. Otherwise, when we get around to doing the lookup, we will find the new function, not
+
+[] the original one. 13.1.3 Solution: Suppose the language provides a primitive free that takes a reference cell as argument and releases its storage so that (say) the very next allocation of a reference cell will obtain the same piece of memory. Then the
+
+[] program
+
+[DISPLAY let r = ref 0 in ⏎ let s = r in ⏎ free r; ⏎ let t = ref true in ⏎ t := false; ⏎ succ (!s)]
+
+will evaluate to the stuck term succ false. Note that aliasing plays a crucial role here in setting up the problem, since it prevents us from detecting invalid deallocations by simply making free r illegal if the variable r appears free in
+
+[] the remainder of the expression. This sort of example is easy to mimic in a language like C with manual memory management (our ref constructor corresponds to C’s malloc, our free to a simplified version of C’s free). 13.3.1 Solution: A simple account of garbage collection might go like this. 1. Model the finiteness of memory by taking the set L of locations to be finite. 2. Define reachability of locations in the store as follows. Write locations(t) for the set of locations mentioned in t. Say that a location l′ is reachable in one step from a location l in a store µ if l′ ∈ locations(µ(l)). Say that l′ is reachable from l if there is a finite sequence of locations beginning with l and ending with l′, with each reachable in one step from the previous one. Finally, define the set of locations reachable from a term t in a store µ, written reachable(t, µ) as the locations reachable in µ from locations(t). 3. Model the action of garbage collection as a relation t | µ →gc t | µ′ defined by the following rule:
+
+[RULE (E-GC)] premises: (µ′ = µ restricted to reachable(t, µ))  conclusion: (t | µ →gc t | µ′)
+
+(That is, the domain of µ′ is just reachable(t, µ), and its value on every location in this domain is the same as that of µ.) 4. Define evaluation sequences to be sequences of ordinary evaluation steps interleaved with garbage collection: -gc→∗ def= ( →∪ → )∗. Note that we
+
+[DISPLAY gc]
+
+do not want to just add the rule GC to the ordinary single-step evaluation relation: it is important that we perform garbage collection only “at the outermost level,” where we can see the whole term being evaluated. If we allowed garbage collection “inside” of the evaluation of the left-hand side of an application, for example, we might incorrectly re-use locations that are actually mentioned in the right-hand side of the application, since by
+
+    looking at the left-hand side we would not be able to see that they were
+
+    still accessible. 5. Justify these refinements to the definition of evaluation by showing that
+
+    they do not affect final results, except for introducing the possibility of
+
+    memory exhaustion:
+
+[DISPLAY gc]
+
+    (a) If t | µ →∗ t′ | µ′′, then t | µ →∗ t′ | µ′, for some µ′ such that µ′ has
+
+[DISPLAY a larger domain than µ′′ and the two coincide where both are defined.]
+
+    (b) If t | µ →∗ t′ | µ′, then either
+
+[DISPLAY gc ⏎ i. t | µ →∗ t′ | µ′′, for some µ′′ such that µ′′ has a smaller domain ⏎ than µ′ and coincides with µ′ where µ′ is defined, or else ⏎ ii. evaluation of t | µ runs out of memory—i.e., reaches a state t′′′ | ⏎ µ′′′, where the next step of evaluating t′′′ needs to allocate a fresh ⏎ location, but none is available because reachable(t′′′, µ′′′) = L.]
+
+This simple treatment of garbage collection ignores several aspects of real stores, such as the fact that storing different kinds of values typically requires different amounts of memory, as well as some more advanced language features, such as finalizers (pieces of code that will be executed when the run-time system is just about to garbage collect a data structure to which they are attached) and weak pointers (pointers that are not counted as “real references” to a data structure, so that the structure may be garbage collected even though weak pointers to it still exist). A more sophisticated treatment of garbage collection in operational semantics can be found in Morrisett et al. (1995).
+
+[13.4.1] Solution:
+
+[DISPLAY let r1 = ref (λx:Nat.0) in ⏎ let r2 = ref (λx:Nat.(!r1)x) in ⏎ (r1 := (λx:Nat.(!r2)x); ⏎ r2);]
+
+13.5.2 Solution: Let µ be a store with a single location l
+
+    µ = (l , λx:Unit. (!l)(x)), and Γ the empty context. Then µ is well typed with respect to both of the following store typings:
+
+    Σ1 = l:Unit→Unit
+
+    Σ2 = l:Unit→(Unit→Unit). 13.5.8 Solution: There are well-typed terms in this system that are not strongly normalizing. Exercise 13.1.2 gave one. Here is another:
+
+[DISPLAY t1 = λr:Ref (Unit→Unit). ⏎ (r := (λx:Unit. (!r)x); ⏎ (!r) unit); ⏎ t2 = ref (λx:Unit. x);]
+
+Applying t1 to t2 yields a (well-typed) divergent term.
+
+    More generally, we can use the following steps to define arbitrary recursive functions using references. (This technique is actually used in some implementations of functional languages.) 1. Allocate a ref cell and initialize it with a dummy function of the appro-
+
+    priate type:
+
+[DISPLAY factref = ref (λn:Nat.0); ⏎ ▶ factref : Ref (Nat→Nat)]
+
+2. Define the body of the function we are interested in, using the contents of
+
+    the reference cell for making recursive calls:
+
+[DISPLAY factbody = ⏎ λn:Nat. ⏎ if iszero n then 1 else times n ((!factref)(pred n)); ⏎ ▶ factbody : Nat → Nat]
+
+3. “Backpatch” by storing the real body into the reference cell:
+
+[DISPLAY factref := factbody;]
+
+4. Extract the contents of the reference cell and use it as desired:
+
+[DISPLAY fact = !factref; ⏎ fact 5; ⏎ ▶ 120 : Nat]
+
+14.1.1 Solution: Annotating error with its intended type would break the type preservation property. For example, the well-typed term
+
+[DISPLAY (λx:Nat.x) ((λy:Bool.5) (error as Bool));]
+
+(where error as T is the type-annotated syntax for exceptions) would evaluate in one step to an ill-typed term:
+
+[DISPLAY (λx:Nat.x) (error as Bool);]
+
+As the evaluation rules propagate an error from the point where it occurs up to the top-level of a program, we may view it as having different types. The flexibility in the T-Error rule permits us to do this. 14.3.1 Solution: The Definition of Standard ML (Milner, Tofte, Harper, and MacQueen, 1997; Milner and Tofte, 1991b) formalizes the exn type. A related treatment can be found in Harper and Stone (2000). 14.3.2 Solution: See Leroy and Pessaux (2000). 14.3.3 Solution: See Harper et al. (1993).
+
+[15.2.1] Solution:
+
+[RULE ] premises: (S-RcdPerm ‖ S-RcdWidth ; {x:Nat,y:Nat,z:Nat} ‖ {y:Nat,x:Nat,z:Nat} ; <: {y:Nat,x:Nat,z:Nat} ‖ <: {y:Nat} ; S-Trans)  conclusion: ({x:Nat,y:Nat,z:Nat} <: {y:Nat})
+
+15.2.2 Solution: There are lots of other derivations with the same conclusion. Here is one:
+
+[RULE ] premises: (S-Rcd-Width ‖ S-Refl ; ... ‖  <: ‖  <: ; Rxy ‖  Rx ‖ Nat ‖  Nat ; S-Arrow ;  : ‖  <: ‖ ... ; ⊢ f Rx→Nat ‖ Rx→Nat ‖  Rxy→Nat ; T-Sub ; ⊢ f : Rxy→Nat ‖ ⊢ xy : Rxy ; T-App)  conclusion: (⊢ f xy : Nat)
+
+Here is another:
+
+[RULE ] premises: (S-RcdWidth ‖ S-Refl ; ... ‖  <: ‖  <: ; Rxy ‖  Rx ‖ Rx ‖  Rx ; T-Rcd ‖ S-Trans ; ... ‖  : ‖  <: ; ⊢ xy Rxy ‖ Rxy ‖  Rx ; T-Sub ; ⊢ f : Rx→Nat ‖ ⊢ xy : Rx ; T-App)  conclusion: (⊢ f xy : Nat)
+
+In fact, as the second example suggests, there are actually infinitely many typing derivations for any derivable statement in this calculus.
+
+[15.2.3] Solution: 1. I count six: {a:Top,b:Top}, {b:Top,a:Top}, {a:Top}, {b:Top}, {}, and
+
+    Top. 2. For example, let
+
+[DISPLAY S0 | = | {} ⏎ S1 | = | {a:Top} ⏎ S2 | = | {a:Top,b:Top} ⏎ S2 | = | {a:Top,b:Top,c:Top} ⏎ etc.]
+
+3. For example, let T0 = S0→Top, T1 = S1→Top T2 = S2→Top, etc. 15.2.4 Solution: (1) No. If there were, it would have to be either an arrow or a record (it obviously can’t be Top). But a record type would not be a subtype of any of the arrow types, and vice versa. (2) No again. If there were such an arrow type T1→T2, its domain type T1 would have to be a subtype of every other type S1; but we have just seen that this is not possible. 15.2.5 Solution: Adding this rule would not be a good idea if we want to keep the existing evaluation semantics. The new rule would allow us to derive,
+
+[DISPLAY for example, that Nat × Bool <: Nat, which would mean that the stuck term]
+
+(succ (5,true)) would be well typed, violating the progress theorem. The rule is safe in a “coercion semantics” (see §15.6), though even there it raises some algorithmic difficulties for subtype checking. 15.3.1 Solution: By adding bogus pairs to the subtype relation, we can break both preservation and progress. For example, adding the axiom
+
+[DISPLAY {x:{}} <: {x:Top→Top} ⏎ allows us to derive Γ ⊢ t : Top, where t = ({x={}}.x){}. But t→ {}{},]
+
+which is not typable—a violation of preservation. Alternatively, if we add the axiom
+
+[DISPLAY {} <: Top→Top]
+
+then the term {}{} is typable, but this term is stuck and not a value—a violation of progress.
+
+    On the other hand, taking away pairs from the subtype relation is actually harmless. The only place where the typing relation is mentioned in the statement of the progress property is in the premises, so restricting the subtype relation, and hence the typing relation, can only make it easier for progress to hold. In the case of the preservation property, we might worry that taking away the transitivity rule, in particular, would cause trouble. The reason it does not is, intuitively, that its role in the system is actually inessential, in the sense that the subsumption rule T-Sub can be used to recover transitivity.
+
+[] For example, instead of
+
+[RULE ] premises: (... ‖ ... ; ... ‖  <: ‖  <: ; S ‖  U U ‖  T ; S-Trans ; Γ ⊢ t ∈ S ‖ S <: T ; T-Sub)  conclusion: (Γ ⊢ t : T)
+
+[] we can always write:
+
+[RULE ] premises: (... ‖ ... ;  : ‖  <: ‖ ... ; Γ ⊢ t S S ‖  U ; T-Sub ; Γ ⊢ t ∈ U ‖ U <: T ; T-Sub)  conclusion: (Γ ⊢ t : T)
+
+[15.3.2] Solution: 1. By induction on subtyping derivations. By inspection of the subtyping rules in Figures 15-1 and 15-3, it is clear that the final rule in the derivation
+
+[DISPLAY of S <: T1→T2 must be S-Refl, S-Trans, or S-Arrow.]
+
+If the final rule is S-Refl, then the result is immediate (since in this case
+
+[DISPLAY S = T1→T2, and we can derive both T1 <: T1 and T2 <: T2 by reflexivity).]
+
+If the final rule is S-Trans, then we have subderivations with conclusions
+
+[DISPLAY S <: U and U <: T1→T2 for some type U. Applying the induction hypothesis ⏎ to the second subderivation, we see that U has the form U1→U2, with T1 <: ⏎ U1 and U2 <: T2. Now, since we know that U is an arrow type, we can apply]
+
+the induction hypothesis to the first subderivation to obtain S = S1→S2
+
+[DISPLAY with U1 <: S1 and S2 <: U2. Finally, we can use S-Trans twice to reassemble ⏎ the facts we have established, obtaining T1 <: S1 (from T1 <: U1 and U1 <: ⏎ S1) and S2 <: T2 (from S2 <: U2 and U2 <: T2).]
+
+If the final rule is S-Arrow, then S has the desired form and the immediate subderivations are exactly the facts we need about the parts of S. 2. By induction on subtyping derivations. Again, inspecting the subtyping
+
+[DISPLAY  <:]
+
+rules reveals that the final rule in the derivation of S {li:Ti i∈1..n} must be S-Refl, S-Trans, S-RcdWidth, S-RcdDepth, or S-RcdPerm. The case for S-Refl is trivial. The cases for S-RcdWidth, S-RcdDepth, and S-RcdPerm are all immediate. If the final rule is S-Trans, then we have subderivations with conclu-
+
+[DISPLAY <: | <:]
+
+sions S U and U {li:Ti i∈1..n} for some type U. Applying the induction hypothesis to the second subderivation, we see that U has the form
+
+[DISPLAY <: ⏎ ∈1 | { | ∈1 } ⊆{ | ∈1 } | =]
+
+    {ua:Ua a ..o}, with li i ..n ua a ..o and with Ua Ti for each li ua.
+
+    Now, since we know that U is a record type, we can apply the induction
+
+[DISPLAY = | ∈1]
+
+    hypothesis to the first subderivation to obtain S {kj:Sj j ..m}, with
+
+[DISPLAY <: ⏎ { | ∈1 } ⊆{ | ∈1 } | = ⏎ ua a ..o | kj j ..m and with Sj | Ua for each ua | kj. Reassembling ⏎ { | ∈1 } ⊆{ | ∈1 }]
+
+    these facts, we obtain li i ..n kj j ..m by the transitivity of set inclu-
+
+[DISPLAY sion, and Sj <: Ti by S-Trans for each li = kj, since each label in T must]
+
+    also be in U (i.e., li must be equal to ua for some a), and then we know
+
+[DISPLAY Sj <: Ua and Ua <: Ti. (The awkward choice of metavariable names here is]
+
+    unavoidable: there just aren’t enough roman letters to go around.) 15.3.6 Solution: Both parts proceed by induction on typing derivations. We show the argument just for the first part.
+
+    By inspection of the typing rules, it is clear that the final rule in a derivation
+
+[DISPLAY of ⊢ v : T1→T2 must be either T-Abs or T-Sub. If it is T-Abs, then the desired]
+
+result is immediate from the premise of the rule. So suppose the last rule is T-Sub.
+
+[DISPLAY From the premises of T-Sub, we have ⊢ v : S and S <: T1→T2. From the]
+
+inversion lemma (15.3.2), we know that S has the form S1→S2. The result now follows from the induction hypothesis. 16.1.2 Solution: Part (1) is a straightforward induction on the structure of S.
+
+[DISPLAY For part (2), we first note that, by part (1), if there is any derivation of S <: T,]
+
+then there is a reflexivity-free one. We now proceed by induction on the size
+
+[DISPLAY of a reflexivity-free derivation of S <: T. Note that we are arguing by induction]
+
+on the size of the derivation, rather than on its structure, as we have done in the past. This is necessary because, in the arrow and record cases, we apply the induction hypothesis to newly constructed derivations that do not appear as subderivations of the original.
+
+    If the final rule in the derivation is anything other than S-Trans, then the result follows directly by the induction hypothesis (i.e., by the induction hypothesis, all of the subderivations of this final rule can be replaced by derivations not involving transitivity; since the final rule itself is not transitivity either, the whole derivation is now transitivity-free). So suppose the final rule
+
+[DISPLAY is S-Trans—i.e., that we are given subderivations with conclusions S <: U and ⏎ U <: T, for some type U. We proceed by cases on the pair of final rules in both]
+
+of these subderivations. Case Any/S-Top: T = Top If the right-hand derivation ends with S-Top, then the result is immediate,
+
+[DISPLAY since S <: Top can be derived from S-Top no matter what S is.]
+
+Case S-Top/Any: U = Top If the left-hand subderivation ends with S-Top, we first note that, by the induction hypothesis, we may suppose that the right-hand subderivation is transitivity-free. Now, inspecting the subtyping rules, we see that the final rule in this subderivation must be S-Top (we have already eliminated reflexivity, and all the other rules demand that U be either an arrow or a record). The result then follows by S-Top. Case S-Arrow/S-Arrow: S = S1→S2 U = U1→U2 T = T1→T2
+
+[DISPLAY U1 <: S1 | S2 <: U2 ⏎ T1 <: U1 | U2 <: T2 ⏎ Using S-Trans, we can construct derivations of T1 <: S1 and S2 <: T2 from]
+
+the given subderivations. Moreover, these new derivations are strictly smaller than the original derivation, so the induction hypothesis can be applied to
+
+[DISPLAY obtain transitivity-free derivations of T1 <: S1 and S2 <: T2. Combining these ⏎ with S-Arrow, we obtain a transitivity-free derivation of S1→S2 <: T1→T2.]
+
+Case S-Rcd/S-Rcd: Similar. Other cases: The other combinations (S-Arrow/S-Rcd and S-Rcd/S-Arrow) are not possible, since they place incompatible constraints on the form of U. 16.1.3 Solution: If we add Bool, then the first part of Lemma 16.1.2 needs to be
+
+[DISPLAY modified a little. It should now read, “S <: S can be derived for every type S]
+
+without using S-Refl except at type Bool.” Alternatively, we can add a rule
+
+[DISPLAY Bool <: Bool]
+
+to the definition of subtyping and then show that S-Refl can be dropped from the enriched system. 16.2.5 Solution: By induction on declarative typing derivations. Proceed by cases on the final rule in the derivation. Case T-Var: t = x Γ(x) = T Immediate, by TA-Var.
+
+[DISPLAY Case T-Abs: | t = λx:T1.t2 | Γ, x:T1 ⊢ t2 : T2 | T = T1→T2 ⏎ By the induction hypothesis, Γ, x:T ⊢ t : S , for some S <: T . By TA-Abs, ⏎ 1 ▶ 2 | 2 | 2 | 2 ⏎ Γ ⊢ t : T →S . By S-Arrow, T →S <: T →T , as required. ⏎ Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | Γ ⊢ t2 : T11 | T = T12 ⏎ By the induction hypothesis, Γ ⊢ t : S for some S <: T →T | and Γ ⊢ ⏎ t2 : S2 for some S2 <: T11. By the inversion lemma for the subtype relation ⏎ (15.3.2), S1 must have the form S11→S12, for some S11 and S12 with T11 <: S11 ⏎ and S12 <: T12. By transitivity, S2 <: S11. By the completeness of algorithmic ⏎ subtyping, ⊢ S <: S . Now, by TA-App, Γ ⊢ t t : S , which finishes this ⏎ ▶ 2 | 11 | ▶ 1 2 | 12 ⏎ case (since we already have S12 <: T12). ⏎ Γ | : ⏎ T-Rcd |  = | ∈1 | ⊢ ⏎ Case | : | t |  {li=ti i ..n} | ti |  Ti | for each i ⏎  = | ∈1 ⏎ T |  {li:Ti i ..n}]
+
+Straightforward.
+
+[DISPLAY Γ | : ⏎ T-Proj |  = | ⊢ | ∈1 |  = ⏎ Case | : | t |  t1.lj | t1 {li:Ti i ..n} | T |  Tj]
+
+Similar to the application case.
+
+[DISPLAY Case T-Sub: | t : S | S <: T]
+
+By the induction hypothesis and transitivity of subtyping. 16.2.6 Solution: The term λx:{a:Nat}.x has both the types {a:Nat}→{a:Nat} and {a:Nat}→Top under the declarative rules. But without S-Arrow, these types are incomparable (and there is no type that lies beneath both of them). 16.3.2 Solution: We begin by giving a mutually recursive pair of algorithms that, we claim (and will show, below), calculate the join J and meet M, respectively, of a pair of types S and T. The second algorithm may also fail, signaling that S and T have no meet.
+
+[DISPLAY  ⏎ Bool | if S = T = Bool ⏎  ⏎ M1→J2 | if S = S1→S2 | T = T1→T2 ⏎ S1 ∧ T1 = M1 | S2 ∨ T2 = J2 ⏎ ∈1 |  = | ∈1 ⏎ {jl:Jl l ..q} | if S |  {kj:Sj j ..m}]
+
+    S ∨ T =
+
+[DISPLAY  = | ∈1 ⏎ T |  {li:Ti i ..n} ⏎  ⏎ { | ∈1 } = { | ∈1 } ∩{ | ∈1 } ⏎ jl l ..q | kj j ..m | li i ..n ⏎ Sj ∨ Ti = Jl | for each jl = kj = li ⏎ Top | otherwise ⏎  ⏎ S | if T = Top ⏎  ⏎ T | if S = Top ⏎ Bool | if S = T = Bool ⏎ J1→M2 | if S = S1→S2 | T = T1→T2 ⏎ S1 ∨ T1 = J1 | S2 ∧ T2 = M2 ⏎ ∈1 |  = | ∈1 ⏎ {ml:Ml l ..q} | if S |  {kj:Sj j ..m}]
+
+    S ∧ T =
+
+[DISPLAY  = | ∈1 ⏎ T |  {li:Ti i ..n} ⏎  ⏎ { | ∈1 } = { | ∈1 } ∪{ | ∈1 } ⏎ ml l ..q | kj j ..m | li i ..n ⏎ Sj ∧ Ti = Ml | for each ml = kj = li ⏎ Ml = Sj | if ml = kj occurs only in S ⏎ Ml = Ti | if ml = li occurs only in T ⏎ fail | otherwise]
+
+In the arrow case of the first algorithm, the call to the second algorithm may result in failure; in this case the first algorithm falls through to the last case and the result is Top. For example Bool→Top ∨ {}→Top = Top.
+
+    It is easy to check that ∨ and ∧ are total functions (i.e., never diverge): just note that the total size of S and T is always reduced in recursive calls. Also, the ∧ algorithm never fails when its inputs are bounded below:
+
+[DISPLAY A.10 | Lemma: If L <: S and L <: T, then S ∧ T = M for some M. | □]
+
+Proof: By induction on the size of S (or, equivalently, T), with a case analysis on the shapes of S and T. If either S or T is Top, then one of the first two cases in the definition applies, and the result is either T or S, respectively. The cases where S and T have different shapes cannot occur, since the inversion lemma for the subtype relation (15.3.2) would make inconsistent demands on the shape of L; for example, if S is an arrow, then so must L be, but if T is a record, then so is L. So we have three cases left.
+
+    If both S and T are Bool, then the third case in the definition applies and we are finished.
+
+    Suppose instead that S = S1→S2 and T = T1→T2. The totality of the ∨ algorithm tells us that the first recursive call returns some type J1. Also, by
+
+[DISPLAY the inversion lemma, L must have the form L1→L2 with L2 <: S2 and L2 <: T2.]
+
+That is, L2 is a common lower bound of S2 and T2, so the induction hypothesis applies and tells us that S2 ∧ L2 does not fail, but rather returns a type M2. So S ∧ T = J1→M2.
+
+[DISPLAY = | ∈1 | = | ∈1]
+
+    Finally, suppose that S {kj:Sj j ..m} and T {li:Ti i ..n}. By the inversion lemma, L must be a record type whose labels include all the labels that occur in either of S and T. Moreover, for each label in both S and T, the inversion lemma tells us that the corresponding field in L is a common subtype of the fields in S and T. This assures us that the recursive calls to the ∧
+
+[DISPLAY algorithm for the common labels all succeed. | □]
+
+    Now let us verify that these definitions calculate joins and meets. The argument is divided into two parts: Proposition A.11 shows that the calculated meet is a lower bound of S and T and the join is an upper bound; Proposition A.12 shows that the calculated meet is greater than every common lower bound of S and T and the join less than every common upper bound.
+
+[A.11] Proposition:
+
+[DISPLAY 1. If S ∨ T = J, then S <: J and T <: J. ⏎ 2. If S ∧ T = M, then M <: S and M <: T. | □]
+
+Proof: By a straightforward induction on the size of a “derivation” of S ∧ T = M or S ∨ T = J (i.e., the number of recursive calls to the definitions of ∧ and
+
+[DISPLAY ∨ needed to calculate M or J). | □]
+
+[A.12] Proposition:
+
+[DISPLAY 1. Suppose that S ∨ T = J and, for some U, that S <: U and T <: U. Then ⏎ J <: U. ⏎ 2. Suppose that S ∧ T = M and, for some L, that L <: S and L <: T. Then ⏎ L <: M. | □]
+
+Proof: The two parts are proved together, by induction on the sizes of S and T (actually, induction on almost anything will do). Given S and T, we consider the two parts in turn.
+
+    For part (1), proceed by cases on the form of U. If U is Top, then we are
+
+[DISPLAY done, since J <: Top no matter what J is. If U = Bool, then the inversion]
+
+lemma (15.3.2) tells us that S and T must also be Bool, so J = Bool and we are finished. The other cases are more interesting.
+
+    If U = U1→U2, then, by the inversion lemma, S = S1→S2 and T = T1→T2,
+
+[DISPLAY with U1 <: S1, U1 <: T1, S2 <: U2, and T2 <: U2. By the induction hypothesis,]
+
+    the meet M1 of S1 and T1 lies above U1, while the join J2 of S2 and T2 lies
+
+[DISPLAY below U2. By S-Arrow, M1→J2 <: U1→U2.]
+
+    If U is a record type, then, by the inversion lemma, so are S and T. More-
+
+    over, the labels of S and T are supersets of the labels of U, and the type
+
+    of every field in U is a supertype of the corresponding fields in S and T.
+
+    Thus, the join of S and T will contain at least the labels of U, and (by
+
+    the induction hypothesis) the fields of the join will be subtypes of the
+
+[DISPLAY corresponding fields of U. By S-Rcd, J <: U.]
+
+    For part (2), we again proceed by cases on the forms of S and T. If either is Top, then the meet is the other, and the result is immediate. The cases where S and T have different (non-Top) shapes cannot occur, as we saw in the proof of A.10. If both are Bool, then the result is again immediate. The remaining cases (S and T both arrows or both records) are more interesting.
+
+    If S = S1→S2 and T = T1→T2, then by the inversion lemma we must have
+
+[DISPLAY L = L1→L2, with S1 <: L1, T1 <: L1, L2 <: S2, and L2 <: T2. By the induction]
+
+    hypothesis, the join J1 of S1 and T1 lies below L1, while the meet M2 of S2
+
+[DISPLAY and T2 lies above L2. By S-Arrow, L1→L2 <: J1→M2.]
+
+    If S and T are record types, then, by the inversion lemma, so is L. Further-
+
+    more, L must have all the labels of S and T (and perhaps more), and the
+
+    corresponding fields must be in the subtype relation. Now, for each label
+
+    ml in the meet M of S and T, there are three possibilities. If ml occurs in
+
+    both S and T, then its type in M is the meet of its types in S and T, and the
+
+    corresponding type in L is a subtype of the one in M by the induction hy-
+
+    pothesis. On the other hand, if ml occurs only in S, then the corresponding
+
+    type in M is the same as in S, and we already know that the type in L is
+
+[DISPLAY smaller. The case where ml occurs only in T is similar. | □]
+
+16.3.3 Solution: The minimal type of this term is Top—the join of Bool and {}. However, the fact that this term is typable should probably be viewed as a weakness in our language, since it is hard to imagine that the programmer really intended to write this expression—after all, no operations can be performed on a value of type Top, so there is little point in computing it in the first place! There are two possible responses to this weakness. One is simply to remove Top from the system and make ∨ a partial operation. The other is to keep Top, but make the typechecker generate a warning whenever it encounters a term whose minimal type is Top. 16.3.4 Solution: Handling Ref types is straightforward. We simply add one clause to the meet and join algorithms:
+
+[DISPLAY  ⏎ . . . | . . . ⏎ S ∨ T | = | Ref(T1) | if S = Ref(S1), T = Ref(T1), S1 <: T1, and T1 <: S1 ⏎  ⏎ . . . | . . . ⏎  ⏎ . . . | . . . ⏎ S ∧ T | = | Ref(T1) | if S = Ref(S1), T = Ref(T1), S1 <: T1, and T1 <: S1 ⏎  ⏎ . . . | . . .]
+
+    When we refine Ref with Source and Sink constructors, however, we encounter a major difficulty: the subtype relation no longer has joins (or meets)! For example, the types Ref{a:Nat,b:Bool} and Ref{a:Nat} are subtypes of both Source{a:Nat} and Sink{a:Nat,b:Bool}, but these types have no common lower bound.
+
+    There are various ways to address this difficulty. Perhaps the simplest is to add either Source or Sink, but not both, to the system. For many application domains, this will suffice. For example, for the refined implementation of classes in §18.12, we need just Source. In a concurrent language with channel types (§15.5), on the other hand, we might prefer to have just Sink, since this will give us the ability to define a server process and pass around just the “send capability” on its access channel (the receive capability is needed only by the server process itself).
+
+    With just Source types, the join algorithm remains complete when refined as follows (we also need the Ref clause from above; analogous clauses are added to the meet algorithm):
+
+[DISPLAY  ⏎ . . . | . . . ⏎  ⏎ Source(J1) | if S = Ref(S1) | T = Ref(T1) ⏎ S1 ∨ T1 = J1 ⏎ Source(J1) | if S = Source(S1) | T = Source(T1) ⏎ S1 ∨ T1 = J1 ⏎ S ∨ T = ⏎ Source(J1) | if S = Ref(S1) | T = Source(T1) ⏎  ⏎ S1 ∨ T1 = J1 ⏎ Source(J1) | if S = Source(S1) | T = Ref(T1) ⏎ S1 ∨ T1 = J1 ⏎ . . . | . . .]
+
+    A different solution (suggested by Hennessy and Riely, 1998) is to refine the Ref type constructor so that, instead of one argument, it takes two: the elements of Ref S T are reference cells that can be used to store elements of type S and retrieve elements of type T. The new Ref is contravariant in its first parameter and covariant in its second. Now Sink S can be defined as an abbreviation for Ref S Top, and Source T can be defined as Ref Bot T.
+
+[16.4.1] Solution: Yes:
+
+[RULE (TA-If)] premises: ()  conclusion: (Γ ⊢ t1 : T1 ‖ T1 = Bot ; Γ ⊢ t2 : T2 ‖ Γ ⊢ t3 : T3 ‖ T2 ∨ T3 = T)
+
+The alternative rule
+
+[RULE (TA-If)] premises: ()  conclusion: (Γ ⊢ t1 : T1 ‖ T1 = Bot ; Γ ⊢ t2 : T2 ‖ Γ ⊢ t3 : T3)
+
+is appealing, and would be safe (since Bot is empty, the evaluation of t1 can never yield a regular result), but this rule would assign some types to terms that cannot be assigned by the declarative typing rules; choosing it would break Theorem 16.2.4. 17.3.1 Solution: The solution just requires transcribing the algorithms from Exercise 16.3.2.
+
+[DISPLAY let rec join tyS tyT = ⏎ match (tyS,tyT) with ⏎ (TyArr(tyS1,tyS2),TyArr(tyT1,tyT2)) → ⏎ (try TyArr(meet tyS1 tyT1, join tyS2 tyT2) ⏎ with Not_found → TyTop) ⏎ | (TyBool,TyBool) → ⏎ TyBool ⏎ | (TyRecord(fS), TyRecord(fT)) → ⏎ let labelsS = List.map (fun (li,_) → li) fS in ⏎ let labelsT = List.map (fun (li,_) → li) fT in ⏎ let commonLabels = ⏎ List.find_all (fun l → List.mem l labelsT) labelsS in ⏎ let commonFields = ⏎ List.map (fun li → ⏎ let tySi = List.assoc li fS in ⏎ let tyTi = List.assoc li fT in ⏎ (li, join tySi tyTi)) ⏎ commonLabels in ⏎ TyRecord(commonFields) ⏎ | _ → ⏎ TyTop ⏎ and meet tyS tyT = ⏎ match (tyS,tyT) with ⏎ (TyArr(tyS1,tyS2),TyArr(tyT1,tyT2)) → ⏎ TyArr(join tyS1 tyT1, meet tyS2 tyT2) ⏎ | (TyBool,TyBool) → ⏎ TyBool ⏎ | (TyRecord(fS), TyRecord(fT)) → ⏎ let labelsS = List.map (fun (li,_) → li) fS in ⏎ let labelsT = List.map (fun (li,_) → li) fT in ⏎ let allLabels = ⏎ List.append ⏎ labelsS ⏎ (List.find_all ⏎ (fun l → not (List.mem l labelsS)) labelsT) in ⏎ let allFields = ⏎ List.map (fun li → ⏎ if List.mem li allLabels then ⏎ let tySi = List.assoc li fS in ⏎ let tyTi = List.assoc li fT in ⏎ (li, meet tySi tyTi) ⏎ else if List.mem li labelsS then ⏎ (li, List.assoc li fS) ⏎ else ⏎ (li, List.assoc li fT)) ⏎ allLabels in ⏎ TyRecord(allFields) ⏎ | _ → ⏎ raise Not_found ⏎ let rec typeof ctx t = ⏎ match t with ⏎ ... ⏎ | TmTrue(fi) → ⏎ TyBool ⏎ | TmFalse(fi) → ⏎ TyBool ⏎ | TmIf(fi,t1,t2,t3) → ⏎ if subtype (typeof ctx t1) TyBool then ⏎ join (typeof ctx t2) (typeof ctx t3) ⏎ else error fi "guard of conditional not a boolean"]
+
+17.3.2 Solution: See the rcssubbot implementation. 18.6.1 Solution:
+
+[DISPLAY DecCounter = {get:Unit→Nat, inc:Unit→Unit, reset:Unit→Unit, ⏎ dec:Unit→Unit}; ⏎ decCounterClass = ⏎ λr:CounterRep. ⏎ let super = resetCounterClass r in ⏎ {get | = super.get, ⏎ inc | = super.inc, ⏎ reset = super.reset, ⏎ dec | = λ_:Unit. r.x:=pred(!(r.x))};]
+
+18.7.1 Solution:
+
+[DISPLAY BackupCounter2 = {get:Unit→Nat, inc:Unit→Unit, ⏎ reset:Unit→Unit, backup: Unit→Unit, ⏎ reset2:Unit→Unit, backup2: Unit→Unit}; ⏎ BackupCounterRep2 = {x: Ref Nat, b: Ref Nat, b2: Ref Nat}; ⏎ backupCounterClass2 = ⏎ λr:BackupCounterRep2. ⏎ let super = backupCounterClass r in ⏎ {get = super.get, inc = super.inc, ⏎ reset = super.reset, backup = super.backup, ⏎ reset2 = λ_:Unit. r.x:=!(r.b2), ⏎ backup2 = λ_:Unit. r.b2:=!(r.x)};]
+
+[18.11.1] Solution:
+
+[RULE ] premises: (instrCounterClass = ; λr:InstrCounterRep. ; λself: Unit→InstrCounter. ; λ_:Unit. ; let super = setCounterClass r self unit in ; {get = λ_:Unit. (r.a:=succ(!(r.a)); super.get unit), ; set = λi:Nat. (r.a:=succ(!(r.a)); super.set i), ; inc = super.inc, ; accesses = λ_:Unit. !(r.a)}; ; ResetInstrCounter = {get:Unit→Nat, set:Nat→Unit, ; inc:Unit→Unit, accesses:Unit→Nat, ; reset:Unit→Unit}; ; resetInstrCounterClass = ; λr:InstrCounterRep. ; λself: Unit→ResetInstrCounter. ; λ_:Unit. ; let super = instrCounterClass r self unit in ; {get = super.get, ; set = super.set, ; inc = super.inc, ; accesses = super.accesses, ; reset = λ_:Unit. r.x:=0}; ; BackupInstrCounter = {get:Unit→Nat, set:Nat→Unit, ; inc:Unit→Unit, accesses:Unit→Nat, ; backup:Unit→Unit, reset:Unit→Unit}; ; BackupInstrCounterRep = {x: Ref Nat, a: Ref Nat, b: Ref Nat}; ; backupInstrCounterClass = ; λr:BackupInstrCounterRep. ; λself: Unit→BackupInstrCounter. ; λ_:Unit. ; let super = resetInstrCounterClass r self unit in ; newBackupInstrCounter = ; λ_:Unit. let r = {x=ref 1, a=ref 0, b=ref 0} in ; fix (backupInstrCounterClass r) unit;)  conclusion: ({get = super.get, ; set = super.set, ; inc = super.inc, ; accesses = super.accesses, ; reset = λ_:Unit. r.x:=!(r.b), ; backup = λ_:Unit. r.b:=!(r.x)};)
+
+18.13.1 Solution: One way to test for identity is using reference cells. We extend the internal representation of our objects with an instance variable id of type Ref Nat
+
+[DISPLAY IdCounterRep = {x: Ref Nat, id: Ref (Ref Nat)};]
+
+and an id method that just returns the id field:
+
+[DISPLAY IdCounter = {get:Unit→Nat, inc:Unit→Unit, id:Unit→(Ref Nat)}; ⏎ idCounterClass = ⏎ λr:IdCounterRep. ⏎ {get = λ_:Unit. !(r.x), ⏎ inc = λ_:Unit. r.x:=succ(!(r.x)), ⏎ id | = λ_:Unit. !(r.id)};]
+
+Now, the sameObject function takes two objects with id methods and checks whether the references returned by the id methods are the same.
+
+[DISPLAY sameObject = ⏎ λa:{id:Unit→(Ref Nat)}. λb:{id:Unit→(Ref Nat)}. ⏎ ((b.id unit) := 1; ⏎ (a.id unit) := 0; ⏎ iszero (!(b.id unit)));]
+
+The trick here is using aliasing to test whether two reference cells are the same: we make sure the second is non-zero, assign zero to the first, and test the second to see whether it has become zero. 19.4.1 Solution: Since every class declaration must include an extends clause, and since these clauses are not allowed to be cyclic, the chain of extends clauses from every class must eventually end with Object. 19.4.2 Solution: One obvious improvements would be to combine the three typing rules for casting into one
+
+[RULE (T-Cast)] premises: ()  conclusion: (Γ ⊢ t0 : D)
+
+and drop the concept of stupid casts. Another would be to omit constructors, since they do nothing anyway.
+
+[19.4.6] Solution: 1. The formulation of interfaces for FJ is routine. 2. Suppose we declare the following interfaces:
+
+[DISPLAY interface A {} ⏎ interface B {} ⏎ interface C extends A,B {} ⏎ interface D extends A,B {}]
+
+    Then C and D have both A and B as common upper bounds, but no least
+
+    upper bound. 3. Instead of the standard algorithmic rule for conditional expressions,
+
+[RULE ] premises: ()  conclusion: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3)
+
+    Java uses the following restricted rules:
+
+[RULE ] premises: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3 ‖ Γ ⊢ E2 <: E3)  conclusion: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3 ‖ Γ ⊢ E3 <: E2 ; Γ ⊢ t1 ? t2 : t3 : E2)
+
+    These are intuitively sound, but they interact poorly with the small-step
+
+    style of operational semantics used for FJ—the type preservation property
+
+    is actually false! (It is easy to construct an example that shows this.) 19.4.7 Solution: Surprisingly, handling super is harder than handling self, since we need some way of remembering what class the “currently executing method body” came from. There are at least two ways to accomplish this: 1. Annotate terms with some indication of where super references should
+
+    be looked up. 2. Add a preprocessing step in which the whole class table is rewritten,
+
+    transforming references to super into references to this with “mangled”
+
+    names indicating which class they come from. 19.5.1 Solution: Before giving the main proof, we develop some required lemmas. As always, the critical one (A.14) relates typing and substitution.
+
+[DISPLAY A.13 | Lemma: If mtype(m, D) = C→C0, then mtype(m, C) = C→C0 for all C <: D. | □ ⏎ Proof: Straightforward induction on the derivation of C <: D. Note that,]
+
+whether m is defined in CT(C) or not, mtype(m, C) should be the same as
+
+[DISPLAY mtype(m, E) where CT(C) = class C extends E {...}. | □ ⏎ A.14 | Lemma [Term substitution preserves typing]: If Γ, x : B ⊢ t : D and Γ ⊢ ⏎ s : A, where A <: B, then Γ ⊢ [x , s]t : C for some C <: D. | □ ⏎ Proof: By induction on the derivation of Γ, x : B ⊢ t : D. The intuitions are]
+
+exactly the same as for the lambda-calculus with subtyping; details vary a little, of course. The most interesting cases are the last two. Case T-Var: t = x x:D ∈ Γ If x̸ ∈ x, then the result is trivial since [x , s]x = x. On the other hand, if x = xi and D = Bi, then, since [x , s]x = si, letting C = Ai finishes the case.
+
+[DISPLAY Case T-Field: | t = t0.fi | Γ, x : B ⊢ t0 : D0 | fields(D0) = C f | D = Ci ⏎ By the induction hypothesis, there is some C0 such that Γ ⊢ [x , s]t0 : C0 ⏎ and C0 <: D0. It is easy to check that fields(C0) = (fields(D0), D g) for some D g. ⏎ Therefore, by T-Field, Γ ⊢ ([x , s]t0).fi : Ci. ⏎ Case T-Invk: | t = t0.m(t) | Γ, x : B ⊢ t0 : D0 | mtype(m, D0) = E→D ⏎ Γ, x : B ⊢ t : D | D <: E]
+
+By the induction hypothesis, there are some C0 and C such that:
+
+[DISPLAY Γ ⊢ [x , s]t0 : C0 | C0 <: D0 | Γ ⊢ [x , s]t : C | C <: D. ⏎ By Lemma A.13, mtype(m, C0) = E→D. Moreover, C <: E by the transitivity of ⏎ <:. Therefore, by T-Invk, Γ ⊢ [x , s]t0.m([x , s]t) : D. ⏎ Case T-New: | t = new D(t) | fields(D) = D f | Γ, x : B ⊢ t : C | C <: D ⏎ By the induction hypothesis, Γ ⊢ [x , s]t : E for some E with E <: C. We have ⏎ E <: D by the transitivity of <:. Therefore, by T-New, Γ ⊢ new D([x , s]t) : D. ⏎ Case T-UCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | C <: D ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E and ⏎ E <: C. We have E <: D by the transitivity of <:, which yields Γ ⊢ (D)([x , ⏎ s]t0) : D by T-UCast. ⏎ Case T-DCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | D <: C | D ≠ C ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E ⏎ and E <: C. If E <: D or D <: E, then Γ ⊢ (D)([x , s]t0) : D by T-UCast ⏎ or T-DCast, respectively. On the other hand, if both D̸ <: E and E̸ <: D, then ⏎ Γ ⊢ (D)([x , s]t0) : D (with a stupid warning) by T-SCast. ⏎ Case T-SCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | D <:̸ |  C | C <:̸ |  D ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E and ⏎ E <: C. This means that E̸ <: D. (To see this, note that each class in FJ has just ⏎ one super class. It follows that, if both E <: C and E <: D, then either C <: D or ⏎ D <: C.) So Γ ⊢ (D)([x , s]t0) : D (with a stupid warning), by T-SCast. | □ ⏎ A.15 | Lemma [Weakening]: If Γ ⊢ t : C, then Γ, x : D ⊢ t : C. | □ ⏎ Proof: Straightforward induction. | □]
+
+A.16 Lemma: If mtype(m, C0) = D→D, and mbody(m, C0) = (x, t), then for some D0
+
+[DISPLAY and some C <: D we have C0 <: D0 and x : D, this : D0 ⊢ t : C. | □]
+
+Proof: By induction on the derivation of mbody(m, C0). The base case (where m is defined in C0) is easy since m is defined in CT(C0) and the well-formedness
+
+[DISPLAY of the class table implies that we must have derived x : D, this : C0 ⊢ t : C ⏎ by T-Method. The induction step is also straightforward. | □]
+
+We are now ready to give the proof of the type safety theorem. Proof of Theorem 19.5.1: By induction on a derivation of t→ t′, with a case analysis on the final rule. Note how stupid warnings are generated in the T-DCast subcase, second from the end. Case E-ProjNew: t = new C0(v).fi t′ = vi fields(C0) = D f
+
+[DISPLAY From the shape of t, we see that the final rule in the derivation of Γ ⊢ t : C ⏎ must be T-Field, with premise Γ ⊢ new C0(v) : D0, for some D0, and that ⏎ C = Di. Similarly, the last rule in the derivation of Γ ⊢ new C0(v) : D0 must ⏎ be T-New, with premises Γ ⊢ v : C and C <: D, and with D0 = C0. In particular, ⏎ Γ ⊢ vi : Ci, which finishes the case, since Ci <: Di.]
+
+Case E-InvkNew: t = (new C0(v)).m(u) t′ = [u/x, new C0(v)/this]t0
+
+[DISPLAY mbody(m, C0) = (x, t0) ⏎ The final rules in the derivation of Γ ⊢ t : C must be T-Invk and T-New, with]
+
+premises
+
+[DISPLAY Γ ⊢ new C0(v) : C0 | Γ ⊢ u : C | C <: D | mtype(m, C0) = D→C. ⏎ By Lemma A.16, we have x : D, this : D0 ⊢ t0 : B for some D0 and B, with ⏎ C0 <: D0 and B <: C. By Lemma A.15, Γ, x : D, this : D0 ⊢ t0 : B. Then, ⏎ by Lemma A.14, Γ ⊢ [x , u, this , new C0(v)]t0 : E for some E <: B. By ⏎ transitivity of <:, we obtain E <: C. Letting C′ = E completes the case. ⏎ Case E-CastNew: | t = (D)(new C0(v)) | C0 <: D | t′ = new C0(v) ⏎ The proof of Γ ⊢ (D)(new C0(v)) : C must end with T-UCast since end- ⏎ ing with T-SCast or T-DCast would contradict the assumption C0 <: D. The ⏎ premises of T-UCast, give us Γ ⊢ new C0(v) : C0 and D = C, finishing the]
+
+case. The cases for the congruence rules are easy. We show just one: Case RC-Cast: t = (D)t0 t′ = (D)t′0 t0 → t′0 There are three subcases according to the last typing rule used.
+
+[DISPLAY Subcase T-UCast: | Γ ⊢ t0 : C0 | C0 <: D | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. By transitivity ⏎ of <:, C′0 <: C. Therefore, by T-UCast, Γ ⊢ (C)t′0 : C (with no additional]
+
+stupid warning).
+
+[DISPLAY Subcase T-DCast: | Γ ⊢ t0 : C0 | D <: C0 | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. If C′0 <: C or ⏎ C <: C′0, then Γ ⊢ (C)t′0 : C by T-UCast or T-DCast (without any additional ⏎ stupid warning). On the other hand, if both C′0̸ <: C and C̸ <: C′0, then, Γ ⊢ ⏎ (C)t′0 : C with a stupid warning by T-SCast. ⏎ Subcase T-SCast: | Γ ⊢ t0 : C0 | D <:̸ |  C0 | C0̸ <: D | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. Then, both C′0̸ <: C ⏎ and C <:̸ |  C′0 also hold. Therefore Γ ⊢ (C)t′0 : C with a stupid warning. | □]
+
+[20.1.1] Solution:
+
+[DISPLAY Tree = µX. <leaf:Unit, node:{Nat,X,X}>; ⏎ leaf = <leaf=unit> as Tree; ⏎ ▶ leaf : Tree ⏎ node = λn:Nat. λt1:Tree. λt2:Tree. <node={n,t1,t2}> as Tree; ⏎ ▶ node : Nat → Tree → Tree → Tree ⏎ isleaf = λl:Tree. case l of <leaf=u> ⇒ true | <node=p> ⇒ false; ⏎ ▶ isleaf : Tree → Bool ⏎ label = λl:Tree. case l of <leaf=u> ⇒ 0 | <node=p> ⇒ p.1; ⏎ ▶ label : Tree → Nat ⏎ left = λl:Tree. case l of <leaf=u> ⇒ leaf | <node=p> ⇒ p.2; ⏎ ▶ left : Tree → Tree ⏎ right = λl:Tree. case l of <leaf=u> ⇒ leaf | <node=p> ⇒ p.3; ⏎ ▶ right : Tree → Tree ⏎ append = fix (λf:NatList→NatList→NatList. ⏎ λl1:NatList. λl2:NatList. ⏎ if isnil l1 then l2 else ⏎ cons (hd l1) (f (tl l1) l2)); ⏎ ▶ append : NatList → NatList → NatList ⏎ preorder = fix (λf:Tree→NatList. λt:Tree. ⏎ if isleaf t then nil else ⏎ cons (label t) ⏎ (append (f (left t)) (f (right t)))); ⏎ ▶ preorder : Tree → NatList ⏎ t1 = node 1 leaf leaf; ⏎ t2 = node 2 leaf leaf; ⏎ t3 = node 3 t1 t2; ⏎ t4 = node 4 t3 t3; ⏎ l = preorder t4; ⏎ hd l; ⏎ ▶ 4 : Nat ⏎ hd (tl l); ⏎ ▶ 3 : Nat ⏎ hd (tl (tl l)); ⏎ ▶ 1 : Nat]
+
+[20.1.2] Solution:
+
+[DISPLAY fib = fix (λf: Nat→Nat→Stream. λm:Nat. λn:Nat. λ_:Unit. ⏎ {n, f n (plus m n)}) 0 1; ⏎ ▶ fib : Stream]
+
+[20.1.3] Solution:
+
+[DISPLAY Counter = µC. {get:Nat, inc:Unit→C, dec:Unit→C, ⏎ reset:Unit→C, backup:Unit→C}; ⏎ c = let create = ⏎ fix (λcr: {x:Nat,b:Nat}→Counter. λs: {x:Nat,b:Nat}. ⏎ {get | = s.x, ⏎ inc | = λ_:Unit. cr {x=succ(s.x),b=s.b}, ⏎ dec | = λ_:Unit. cr {x=pred(s.x),b=s.b}, ⏎ backup = λ_:Unit. cr {x=s.x,b=s.x}, ⏎ reset | = λ_:Unit. cr {x=s.b,b=s.b} | }) ⏎ in create {x=0,b=0}; ⏎ ▶ c : Counter]
+
+[20.1.4] Solution:
+
+[DISPLAY D = µX. <nat:Nat, bool:Bool, fn:X→X>; ⏎ lam = λf:D→D. <fn=f> as D; ⏎ ap = λf:D. λa:D. ⏎ case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <bool=b> ⇒ divergeD unit ⏎ | <fn=f> ⇒ f a; ⏎ ifd = λb:D. λt:D. λe:D. ⏎ case b of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <bool=b> ⇒ (if b then t else e) ⏎ | <fn=f> ⇒ divergeD unit; ⏎ tru = <bool=true> as D; ⏎ fls = <bool=false> as D; ⏎ ifd fls one zro; ⏎ ▶ <nat=0> as D : D ⏎ ifd fls one fls; ⏎ ▶ <bool=false> as D : D]
+
+Readers who feel concerned about the fact that we can code ill-typed terms in this system should note that what we’ve done is to construct a data structure for representing the object language of untyped terms in the metalanguage of the simply typed lambda-calculus with recursive types. The fact that we can do this is no more surprising than the fact (which we’ve been using in the implementation chapters throughout the book) that we can represent terms of various typed and untyped lambda-calculi as data structures in ML.
+
+[20.1.5] Solution:
+
+[DISPLAY lam = λf:D→D. <fn=f> as D; ⏎ ap = λf:D. λa:D. case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <fn=f> ⇒ f a ⏎ | <rcd=r> ⇒ divergeD unit; ⏎ rcd = λfields:Nat→D. <rcd=fields> as D; ⏎ prj = λf:D. λn:Nat. case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <fn=f> ⇒ divergeD unit ⏎ | <rcd=r> ⇒ r n; ⏎ myrcd = rcd (λn:Nat. if iszero 0 then zro ⏎ else if iszero (pred n) then one ⏎ else divergeD unit);]
+
+20.2.1 Solution: Here are some of the more interesting examples in iso-recursive form:
+
+[DISPLAY Hungry = µA. Nat → A; ⏎ f = fix (λf: Nat→Hungry. λn:Nat. fold [Hungry] f); ⏎ ff = fold [Hungry] f; ⏎ ff1 = (unfold [Hungry] ff) 0; ⏎ ff2 = (unfold [Hungry] ff1) 2; ⏎ fixT = ⏎ λf:T→T. ⏎ (λx:(µA.A→T). f ((unfold [µA.A→T] x) x)) ⏎ (fold [µA.A→T] (λx:(µA.A→T). f ((unfold [µA.A→T] x) x))); ⏎ D = µX. X→X; ⏎ lam = λf:D→D. fold [D] f; ⏎ ap = λf:D. λa:D. (unfold [D] f) a; ⏎ Counter = µC. {get:Nat, inc:Unit→C}; ⏎ c = let create = fix (λcr: {x:Nat}→Counter. λs: {x:Nat}. ⏎ fold [Counter] ⏎ {get = s.x, ⏎ inc = λ_:Unit. cr {x=succ(s.x)}}) ⏎ in create {x=0}; ⏎ c1 = (unfold [Counter] c).inc unit; ⏎ (unfold [Counter] c1).get;]
+
+[21.1.7] Solution:
+
+[DISPLAY E2(∅) | = | {a} | E2({a, b}) | = | {a, c} ⏎ E2({a}) | = | {a} | E2({a, c}) | = | {a, b} ⏎ E2({b}) | = | {a} | E2({b, c}) | = | {a, b} ⏎ E2({c}) | = | {a, b} | E2({a, b, c}) | = | {a, b, c}]
+
+The E2-closed sets are {a} and {a, b, c}. The E2-consistent sets are ∅, {a}, and {a, b, c}. The least fixed point of E2 is {a}. The greatest fixed point is {a, b, c}. 21.1.9 Solution: To prove the principle of ordinary induction on natural numbers, we proceed as follows. Define the generating function F ∈P(N) →P(N) by
+
+    F(X) = {0} ∪{i + 1 | i ∈ X}. Now, suppose we have a predicate (i.e., a set of numbers) P such that P(0) and such that P(i) implies P(i+1). Then, from the definition of F, it is easy to see that X ⊆ P implies F(X) ⊆ P, i.e., P is F-closed. By the induction principle, µF ⊆ P. But µF is the whole set of natural numbers (indeed, this can be taken as the definition of the set of natural numbers), so P(n) holds for all n ∈ N.
+
+    For lexicographic induction, define F ∈P(N × N) →P(N × N) to be
+
+    F(X) = {(m, n) | ∀(m′, n′) < (m, n), (m′, n′) ∈ X}. Now, suppose we have a predicate (i.e., a set of pairs of numbers) P such that, whenever P(m′, n′) for all (m′, n′) < (m, n), we also have P(m, n). As before, from the definition of F, it is easy to see that X ⊆ P implies F(X) ⊆ P, i.e., P is F-closed. By the induction principle, µF ⊆ P. To finish, we must check that µF is indeed the set of all pairs of numbers (this is the only subtle bit of the argument). This can be argued in two steps. First, we remark that N × N is F-closed (this is immediate from the definition of F). Second, we show that no proper subset of N × N is F-closed—i.e., N × N is the smallest F-closed set. To see this, suppose there were a smaller F-closed set Y, and let (m, n) be the smallest pair that does not belong to Y; by the definition of F, we see that F(Y)̸ ⊆ Y, i.e., Y is not closed—a contradiction. 21.2.2 Solution: Define a tree to be a partial function T ∈{1, 2}∗ ⇀ {→, × , Top} satisfying the following constraints:
+
+    • T(•) is defined;
+
+    • if T(π,σ) is defined then T(π) is defined. Note that occurrences of the symbols →, × ,Top in the nodes of a tree are completely unconstrained, e.g. a node with Top can have non-trivial children, etc. As in §21.2, we overload the symbols →, × , and Top to be also operators on trees.
+
+    The set of all trees is taken as the universe U. The generating function F is based on the familiar grammar for types:
+
+[DISPLAY F(X) | = | {Top} ⏎ ∪ | {T1 × T2 | T1, T2 ∈ X} ⏎ ∪ | {T1→T2 | T1, T2 ∈ X}.]
+
+    It can be seen from the definitions of T and U that T ⊆U, so it makes sense to compare the sets in the equations of interest, T = νF and Tf = µF. It remains to check that the equations are true.
+
+    T ⊆ νF follows by the principle of coinduction from the fact that T is F-consistent. To obtain νF ⊆T , we need to check, for any T ∈ νF, the two last conditions from Definition 21.2.1. This can be done by induction on the length of π.
+
+    µF ⊆Tf follows by the principle of induction from the fact that Tf is Fclosed. To obtain Tf ⊆ µF, we argue, by induction on the size of T, that T ∈Tf implies T ∈ µF. (The size of T ∈Tf can be defined as the length of the longest sequence π ∈{1, 2}∗ such that T(π) is defined.) 21.3.3 Solution: The pair (Top, Top × Top) is not in νS. To see this, just observe from the definition of S that this pair is not in S(X) for any X. So there is no S-consistent set containing this pair, and in particular νS (which is Sconsistent) does not contain it. 21.3.4 Solution: For an example of a pair of tree types that are related by νS but not by µS, we can take the pair (T, T) for any infinite type T. Consider the set pairs R = {(T(π), T(π)) | π ∈{1, 2}∗}. An examination of the definition of S easily gives R ⊆ S(R), and applying the principle of coinduction gives R ⊆ νS. Then (T, T) ∈ νS because (T, T) ∈ R. On the other hand, (T, T)̸ ∈ µS because µS relates only finite types—this can be established by taking R′ to be the set of all pairs of finite types and obtaining µS ⊆ R′ by the principle of induction.
+
+    There are no pairs (S, T) of finite types that are related by νSf , but not by µSf , because the two fixed points coincide. This follows from the fact that, for any S, T ∈Tf , (S, T) ∈ νSf implies (S, T) ∈ µSf . (Since T is a finite tree, the latter statement follows, in turn, be obtained by induction on T. One needs to consider the cases of T being Top, T1 × T2, T1→T2, inspect the definition of Sf , and use the equalities Sf (νSf ) = νSf and Sf (µSf ) = µSf .) 21.3.8 Solution: Begin by defining the identity relation on tree types: I = {(T, T) | T ∈T }. If we can show that I is S-consistent, then the coinduction principle will tell us that I ⊆ νS—that is, νS is reflexive. To show the S-consistency of I, consider an element (T, T) ∈ I, and proceed by cases on the form of T. First, suppose T = Top. Then (T, T) = (Top, Top), which is in S(I) by definition. Suppose, next, that T = T1 × T2. Then, since (T1, T1), (T2, T2) ∈ I, the definition of S gives (T1 × T2, T1 × T2) ∈ S(I). Similarly for T = T1→T2. 21.4.2 Solution: By the coinduction principle, it is enough to show that U × U is FTR-consistent, i.e., U × U ⊆ FTR(U × U). Suppose (x, y) ∈U × U. Pick any z ∈U. Then (x, z), (z, y) ∈U × U, and so, by the definition of FTR, also (x, y) ∈ FTR(U × U). 21.5.2 Solution: To check invertability, we just inspect the definitions of Sf and S and make sure that each set G(S,T) contains at most one element.
+
+    In the definitions of Sf and S each clause explicitly specifies the form of a supportable element and the contents of its support set, so writing down supportSf and supportS is easy. (Compare with the support function for Sm in Definition 21.8.4.)
+
+[21.5.4] Solution:
+
+[RULE ] premises: (i ‖ a ‖ b ‖ c ‖ b ‖ d ‖ e ‖ f ‖ g ‖ g)  conclusion: (h ‖ a ‖ d ‖ e ‖ b ‖ c ‖ f ‖ g)
+
+21.5.6 Solution: No, an x ∈ νF \ µF does not have to lead to a cycle in the support graph: it can also lead to an infinite chain. For example, consider F ∈P(N) → P(N) defined by F(X) = {0} ∪{n | n + 1 ∈ X}. Then µF = {0} and νF = N. Also, for any n ∈ νF \ µF, that is for any n > 0, support(n) = {n + 1}, generating an infinite chain. 21.5.13 Solution: First, consider partial correctness. The proof for each part proceeds by induction on the recursive structure of a run of the algorithm: 1. From the definition of lfp, it is easy to see that there are two cases where
+
+    lfp(X) can return true. If lfp(X) = true because X = ∅, we have X ⊆ µF
+
+    trivially. On the other hand, if lfp(X) = true because lfp(support(X)) =
+
+    true, then, by the induction hypothesis, support(X) ⊆ µF, from which
+
+    Lemma 21.5.8 yields X ⊆ µF. 2. If lfp(X) = false because support(X) ↑, then X̸ ⊆ µF by Lemma 21.5.8.
+
+    Otherwise, lfp(X) = false because lfp(support(X)) = false, and, by the
+
+    induction hypothesis, support(X)̸ ⊆ µF. By Lemma 21.5.8, X̸ ⊆ µF. Next, we want to characterize the generating functions F for which lfp is guaranteed to terminate on all finite inputs. For this, some new terminology is helpful. Given a finite-state generating function F ∈P(U) →P(U), the partial function heightF ∈U ⇀ N (or just height) is the least partial function satisfying the following condition:
+
+[DISPLAY  ⏎ 0 | if support(x) = ∅ ⏎ height(x) = | 0 | if support(x) ↑ ⏎  ⏎ 1 + max{height(y) | y ∈ support(x)} | if support(x) ≠ ∅]
+
+(Note that height(x) is undefined if x either participates in a reachability cycle itself or depends on an element from a cycle.) A generating function F is said to be finite height if heightF is a total function. It is easy to check that, if y ∈ support(x) and both height(x) and height(y) are defined, then height(y) < height(x).
+
+    Now, if F is finite state and finite height, then lfp(X) terminates for any finite input set X ⊆U. To see this, observe that, since F is finite state, for every recursive call lfp(Y) descended from the original call lfp(X), the set Y is finite. Since F is finite height, h(Y) = max{height(y) | y ∈ Y} is well defined. Since h(Y) decreases with each recursive call and is always non-negative, it serves as a termination measure for lfp. 21.8.5 Solution: The definition of Sd is the same as that of Sm, except that the last clause does not contain the conditions T ≠ µX.T1 and T ≠ Top. To see that Sd is not invertible, observe that the set G(µX.Top,µY.Top) contains two generating sets, {(Top, µY.Top)} and {(µX.Top, Top)} (compare the contents of this set for the function Sm).
+
+    Because all the clauses of Sd and Sm are the same, except the last, and the last clause of Sm is a restriction of the last clause of Sd, the inclusion νSm ⊆ νSd is obvious. The other inclusion, νSd ⊆ νSm, can be proved using the principle of coinduction together with the following lemma, which establishes that νSd is Sm-consistent. A.17 Lemma: For any two µ-types S, T, if (S, T) ∈ νSd, then (S, T) ∈ Sm(νSd). □ Proof sketch: By lexicographic induction on (n, k), where k = µ-height(S) and n = µ-height(T). This induction verifies the informal idea that any derivation of (S, T) ∈ νSd can be transformed into another derivation of the same fact, that also happens to be a derivation of (S, T) ∈ νSm. The restrictions in the rule of left µ-folding dictate that the transformed derivation has the property that every sequence of applications of µ-folding rules starts with a sequence of left µ-foldings, which are then followed by a sequence of right µ-foldings. □
+
+[21.9.2] Solution:
+
+[RULE ] premises: (S ⊑ T1 ‖ S ⊑ T2 ; T ⊑ T ‖ S ⊑ T1 × T2 ‖ S ⊑ T1 × T2 ; S ⊑ T1 ‖ S ⊑ T2 ‖ S ⊑ [X , µX.T]T)  conclusion: (S ⊑ T1→T2 ‖ S ⊑ T1→T2 ‖ S ⊑ µX.T)
+
+(Note, as a point of interest, that the generating function TD differs from the generating functions we have considered throughout this chapter: it is not invertible. For example, B ⊑ A × B→B × C is supported by the two sets {B ⊑ A × B} and {B ⊑ B × C}, neither of which is a subset of the other.) 21.9.7 Solution: All the rules for BU are the same as the rules for TD given in the solution of Exercise 21.9.2, except the rule for types starting with a µ binder:
+
+[RULE ] premises: (S ⪯ T)  conclusion: ([X , µX.T]S ⪯ µX.T)
+
+21.11.1 Solution: There are lots. A trivial example is µX.T and [X , µX.T]T for just about any T. A more interesting one is µX. Nat × (Nat × X) and µX. Nat × X. 22.3.9 Solution: Here are the main algorithmic constraint generation rules:
+
+[RULE (CT-App)] premises: ()  conclusion: (Γ(x) = T ; Γ ⊢F x : T |F {} ; Γ, x:T ⊢ t : T ‖ | ‖ C ‖ x̸ ∈ dom(Γ) ; 1 ‖ F ‖ 2 ‖ 2 ‖ F′ ; F ‖ 1 ‖ 2 ‖ 1 ‖ 2 ‖ F′ ; Γ ⊢ λx:T .t : T →T ‖ | ‖ C ; Γ ⊢ t : T ‖ | ‖ C ‖ Γ ⊢ ‖ t : T ‖ | ‖ C ‖ F′′ = X, F′′′ ; F ‖ 1 ‖ 1 ‖ F′ ‖ 1 ‖ F′ ‖ 2 ‖ 2 ‖ F′′ ‖ 2 ; F ‖ 1 2 ‖ F′′′ ‖ 1 ‖ 2 ‖ 1 ‖ 2)
+
+The remaining rules are similar. The equivalence of the original rules and the algorithmic presentation can be stated as follows:
+
+[DISPLAY 1. (Soundness) If Γ ⊢ t : T | | C and the variables mentioned in Γ and t ⏎ F | F′ ⏎ do not appear in F, then Γ ⊢ t : T | | C. ⏎ F\F′ ⏎ 2. (Completeness) If Γ ⊢ t : T |X C, then there is some permutation F of ⏎ the names in X such that Γ ⊢F t : T |∅ C.]
+
+Both parts are proved by straightforward induction on derivations. For the application case in part 1, the following lemma is useful:
+
+    If the type variables mentioned in Γ and t do not appear in F and if
+
+[DISPLAY Γ ⊢ t : T | | C, then the type variables mentioned in T and C do not ⏎ F | F′]
+
+    appear in F \ F′. For the corresponding case in part 2, the following lemma is used:
+
+[DISPLAY If Γ ⊢ t : T | | C, then Γ ⊢ | t : T | | C, where G is any sequence ⏎ F | F′ | F,G | F′,G]
+
+    of fresh variable names. 22.3.10 Solution: Representing constraint sets as lists of pairs of types, the constraint generation algorithm is a direct transcription of the inference rules given in the solution to 22.3.9.
+
+[RULE ] premises: (| TmApp(fi,t1,t2) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; let (tyT2,nextuvar2,constr2) = recon ctx nextuvar1 t2 in ; let NextUVar(tyX,nextuvar’) = nextuvar2() in ; let newconstr = [(tyT1,TyArr(tyT2,TyId(tyX)))] in ; ((TyId(tyX)), nextuvar’, ; List.concat [newconstr; constr1; constr2]) ; | TmZero(fi) → (TyNat, nextuvar, []) ; | TmSucc(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyNat, nextuvar1, (tyT1,TyNat)::constr1) ; | TmPred(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyNat, nextuvar1, (tyT1,TyNat)::constr1) ; | TmIsZero(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyBool, nextuvar1, (tyT1,TyNat)::constr1) ; | TmTrue(fi) → (TyBool, nextuvar, []) ; | TmFalse(fi) → (TyBool, nextuvar, []) ; | TmIf(fi,t1,t2,t3) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; let (tyT2,nextuvar2,constr2) = recon ctx nextuvar1 t2 in ; let (tyT3,nextuvar3,constr3) = recon ctx nextuvar2 t3 in ; let newconstr = [(tyT1,TyBool); (tyT2,tyT3)] in ; (tyT3, nextuvar3, ; List.concat [newconstr; constr1; constr2; constr3]))  conclusion: (let rec recon ctx nextuvar t = match t with ; TmVar(fi,i,_) → ; let tyT = getTypeFromContext fi ctx i in ; (tyT, nextuvar, []) ; | TmAbs(fi, x, tyT1, t2) → ; let ctx’ = addbinding ctx x (VarBind(tyT1)) in ; let (tyT2,nextuvar2,constr2) = recon ctx’ nextuvar t2 in ; (TyArr(tyT1, tyT2), nextuvar2, constr2))
+
+22.3.11 Solution: A constraint generation rule for fix expressions can be derived straightforwardly from the typing rule T-Fix in Figure 11-12.
+
+[RULE (CT-Fix)] premises: ()  conclusion: (Γ ⊢ t1 : T1 |X1 C1 ‖ X not mentioned in X1, Γ, or t1)
+
+This rule reconstructs t1’s type (calling it T1), makes sure that T1 has the form X→X for some fresh X, and yields X as the type of fix t1.
+
+    A constraint generation rule for letrec expressions can in turn be derived from this one, together with the definition of letrec as a derived form.
+
+[22.4.3] Solution:
+
+    {X = Nat, Y = X→X} [X , Nat, Y , Nat→Nat]
+
+[DISPLAY {Nat→Nat = X→Y} | [X , Nat, Y , Nat]]
+
+    {X→Y = Y→Z, Z = U→W} [X , U→W, Y , U→W, Z , U→W]
+
+[DISPLAY {Nat = Nat→Y} | Not unifiable ⏎ {Y = Nat→Y} | Not unifiable ⏎ { } | [ ]]
+
+22.4.6 Solution: The main data structure needed for this exercise is a representation of substitutions. There are many alternatives; a simple one is to reuse the constr datatype from Exercise 22.3.10: a substitution is just a constraint set, all of whose left-hand sides are unification variables. If we define a function substinty that performs substitution of a type for a single type variable
+
+[DISPLAY let substinty tyX tyT tyS = ⏎ let rec f tyS = match tyS with ⏎ TyArr(tyS1,tyS2) → TyArr(f tyS1, f tyS2) ⏎ | TyNat → TyNat ⏎ | TyBool → TyBool ⏎ | TyId(s) → if s=tyX then tyT else TyId(s) ⏎ in f tyS]
+
+then application of a whole substitution to a type can be defined as follows:
+
+[DISPLAY let applysubst constr tyT = ⏎ List.fold_left ⏎ (fun tyS (TyId(tyX),tyC2) → substinty tyX tyC2 tyS) ⏎ tyT (List.rev constr)]
+
+The unification function also needs to be able to apply a substitution to all the types in some constraint set:
+
+[DISPLAY let substinconstr tyX tyT constr = ⏎ List.map ⏎ (fun (tyS1,tyS2) → ⏎ (substinty tyX tyT tyS1, substinty tyX tyT tyS2)) ⏎ constr]
+
+Also crucial is the “occur-check” that detects circular dependencies:
+
+[DISPLAY let occursin tyX tyT = ⏎ let rec o tyT = match tyT with ⏎ TyArr(tyT1,tyT2) → o tyT1 || o tyT2 ⏎ | TyNat → false ⏎ | TyBool → false ⏎ | TyId(s) → (s=tyX) ⏎ in o tyT]
+
+The unification function is now a direct transcription of the pseudocode given in Figure 22-2. As usual, it takes a file position and string as extra arguments to be used in printing error messages when unification fails.
+
+[RULE ] premises: (let unify fi ctx msg constr = ; let rec u constr = match constr with ; | (tyS,TyId(tyX)) :: rest → ; if tyS = TyId(tyX) then u rest ; else if occursin tyX tyS then ; error fi (msg ^ ": circular constraints") ; else ; List.append (u (substinconstr tyX tyS rest)) ; [(TyId(tyX),tyS)] ; | (TyId(tyX),tyT) :: rest → ; if tyT = TyId(tyX) then u rest ; else if occursin tyX tyT then ; error fi (msg ^ ": circular constraints") ; else ; List.append (u (substinconstr tyX tyT rest)) ; [(TyId(tyX),tyT)] ; | (TyNat,TyNat) :: rest → u rest ; | (TyBool,TyBool) :: rest → u rest ; | (TyArr(tyS1,tyS2),TyArr(tyT1,tyT2)) :: rest → ; u ((tyS1,tyT1) :: (tyS2,tyT2) :: rest) ; | (tyS,tyT)::rest → ; error fi "Unsolvable constraints" ; in ; u constr)  conclusion: ([] → [])
+
+This pedagogical version of the unifier does not work very hard to print useful error messages. In practice, “explaining” type errors can be one of the hardest parts of engineering a production compiler for a language with type reconstruction. See Wand (1986). 22.5.6 Solution: Extending the type reconstruction algorithm to handle records is not straightforward, though it can be done. The main difficulty is that it is not clear what constraints should be generated for a record projection. A naive first attempt would be
+
+[RULE ] premises: ()  conclusion: (Γ ⊢ t : T |X C)
+
+but this is not satisfactory, since this rule says, in effect, that the field li can be projected only from a record containing just the field li and no others.
+
+    An elegant solution was proposed by Wand (1987) and further developed by Wand (1988, 1989b), Remy (1989, 1990), and others. We introduce a new kind of variable, called a row variable, ranging not over types but over “rows” of field labels and associated types. Using row variables, the constraint generation rule for field projection can be written
+
+[RULE (CT-Proj)] premises: ()  conclusion: (Γ ⊢ t0 : T |X C)
+
+where σ and ρ are row variables and the operator ⊕ combines two rows (assuming that their fields are disjoint). That is, the term t.li has type X if t has a record type with fields ρ, where ρ contains the field li:X and some other fields σ.
+
+    The constraints generated by this refined algorithm are more complicated than the simple sets of equations between types with unification variables of the original reconstruction algorithm, since the new constraint sets also involve the associative and commutative operator ⊕. A simple form of equational unification is needed to find solutions to such constraint sets. 23.4.3 Solution: Here is the standard solution using an auxiliary append
+
+[DISPLAY append = λX. (fix (λapp:(List X) → (List X) → (List X). ⏎ λl1:List X. λl2:List X. ⏎ if isnil [X] l1 then l2 ⏎ else cons [X] (head [X] l1) ⏎ (app (tail [X] l1) l2))); ⏎ ▶ append : ∀X. List X → List X → List X ⏎ reverse = ⏎ λX. ⏎ (fix (λrev:(List X) → (List X). ⏎ λl: (List X). ⏎ if isnil [X] l ⏎ then nil [X] ⏎ else append [X] (rev (tail [X] l)) ⏎ (cons [X] (head [X] l) (nil [X])))); ⏎ ▶ reverse : ∀X. List X → List X]
+
+[23.4.5] Solution:
+
+[DISPLAY and = λb:CBool. λc:CBool. ⏎ λX. λt:X. λf:X. b [X] (c [X] t f) f;]
+
+[23.4.6] Solution:
+
+[DISPLAY iszro = λn:CNat. n [Bool] (λb:Bool. false) true;]
+
+[23.4.8] Solution:
+
+[DISPLAY pairNat = λn1:CNat. λn2:CNat. ⏎ λX. λf:CNat→CNat→X. f n1 n2; ⏎ fstNat = λp:PairNat. p [CNat] (λn1:CNat. λn2:CNat. n1); ⏎ sndNat = λp:PairNat. p [CNat] (λn1:CNat. λn2:CNat. n2);]
+
+[23.4.9] Solution:
+
+[DISPLAY zz = pairNat c0 c0; ⏎ f = λp:PairNat. pairNat (sndNat p) (cplus c1 (sndNat p)); ⏎ prd = λm:CNat. fstNat (m [PairNat] f zz);]
+
+[23.4.10] Solution:
+
+[DISPLAY vpred = λn:CNat. λX. λs:X→X. ⏎ λz:X. ⏎ (n [(X→X)→X] ⏎ (λp:(X→X)→X. λq:(X→X). q (p s)) ⏎ (λx:X→X. z)) ⏎ (λx:X. x); ⏎ ▶ vpred : CNat → CNat]
+
+I’m grateful to Michael Levin for making me aware of this example.
+
+[23.4.11] Solution:
+
+[DISPLAY head = λX. λdefault:X. λl:List X. ⏎ l [X] (λhd:X. λtl:X. hd) default;]
+
+23.4.12 Solution: The insertion function is the trickiest part of this exercise. This solution works by applying the given list l to a function that constructs two new lists, one identical to the original and the other including e. For each element hd of l (working from right to left), this function is passed hd and the pair of lists already constructed for the elements to the right of hd. The new pair of lists is built by comparing e with hd: if it is smaller or equal, then it belongs at the beginning of the second resulting list; we therefore build the second resulting list by adding e to the front of the first list we were passed (the one that does not yet contain e). On the other hand, if e is greater than hd, then it belongs somewhere in the middle of the second list, and we construct a new second list by simply appending hd to the already-constructed second list that we were passed.
+
+[DISPLAY insert = ⏎ λX. λleq:X→X→Bool. λl:List X. λe:X. ⏎ let res = ⏎ l [Pair (List X) (List X)] ⏎ (λhd:X. λacc: Pair (List X) (List X). ⏎ let rest = fst [List X] [List X] acc in ⏎ let newrest = cons [X] hd rest in ⏎ let restwithe = snd [List X] [List X] acc in ⏎ let newrestwithe = ⏎ if leq e hd ⏎ then cons [X] e (cons [X] hd rest) ⏎ else cons [X] hd restwithe in ⏎ pair [List X] [List X] newrest newrestwithe) ⏎ (pair [List X] [List X] (nil [X]) (cons [X] e (nil [X]))) ⏎ in snd [List X] [List X] res; ⏎ ▶ insert : ∀X. (X→X→Bool) → List X → X → List X]
+
+Next we need a comparison function for numbers. Since we’re using primitive numbers, we need to use fix to write it. (We could avoid fix altogether by using CNat here instead of Nat.)
+
+[DISPLAY leqnat = ⏎ fix (λf:Nat→Nat→Bool. λm:Nat. λn:Nat. ⏎ if iszero m then true ⏎ else if iszero n then false ⏎ else f (pred m) (pred n)); ⏎ ▶ leqnat : Nat → Nat → Bool]
+
+Finally, we construct a sorting function by inserting each element of the list, in turn, into a new list:
+
+[DISPLAY sort = λX. λleq:X→X→Bool. λl:List X. ⏎ l [List X] ⏎ (λhd:X. λrest:List X. insert [X] leq rest hd) ⏎ (nil [X]); ⏎ ▶ sort : ∀X. (X→X→Bool) → List X → List X]
+
+To test that sort is working correctly, we construct an out-of-order list,
+
+[DISPLAY l = cons [Nat] 9 ⏎ (cons [Nat] 2 (cons [Nat] 6 (cons [Nat] 4 (nil [Nat]))));]
+
+sort it,
+
+[DISPLAY l = sort [Nat] leqnat l;]
+
+and read out the contents:
+
+[DISPLAY nth = ⏎ λX. λdefault:X. ⏎ fix (λf:(List X)→Nat→X. λl:List X. λn:Nat. ⏎ if iszero n ⏎ then head [X] default l ⏎ else f (tail [X] l) (pred n)); ⏎ ▶ nth : ∀X. X → List X → Nat → X ⏎ nth [Nat] 0 l 0; ⏎ ▶ 2 : Nat ⏎ nth [Nat] 0 l 1; ⏎ ▶ 4 : Nat ⏎ nth [Nat] 0 l 2; ⏎ ▶ 6 : Nat ⏎ nth [Nat] 0 l 3; ⏎ ▶ 9 : Nat ⏎ nth [Nat] 0 l 4; ⏎ ▶ 0 : Nat]
+
+The demonstration that a well-typed sorting algorithm could be implemented in System F was a tour de force by Reynolds (1985). His algorithm was a little different from the one presented here. 23.5.1 Solution: The structure of the proof is almost exactly the same as for 9.3.9 (see page 107). For the type application rule E-TappTabs, we need one additional substitution lemma, paralleling Lemma 9.3.8 (see page 106).
+
+[DISPLAY If Γ, X, ∆ ⊢ t : T, then Γ, [X , S]∆ ⊢ [X , S]t : [X , S]T.]
+
+The extra context ∆ here is needed to obtain a strong enough induction hypothesis; if it is omitted, the T-Abs case will fail. 23.5.2 Solution: Again, the structure of this proof is very similar to the proof of progress for λ→, Theorem 9.3.5. The canonical forms lemma (9.3.4) is extended with one additional case
+
+    If v is a value of type ∀X.T12, then v = λX.t12. which is used in the type application case of the main proof. 23.6.3 Solution: All of the parts are relatively straightforward inductive and/or calculational arguments, except the last, where a bit more insight is needed to see how to piece things together and obtain a contradiction. Pawel Urzyczyn suggested the structure of this argument. (1) Straightforward induction on t, using the inversion lemma for typing. (2) We show, by induction on the number of outer type abstractions and applications, that
+
+    If t has the form λY. (r [B]) for some Y, B, and r (where r is not
+
+[DISPLAY necessarily exposed), and if erase(t) = m and Γ ⊢ t : T, then there]
+
+    is some type s of the form s = λX. (u [A]), with erase(s) = m and
+
+[DISPLAY Γ ⊢ s : T, where furthermore u is exposed.]
+
+In the base case, there are no outer type abstractions or applications—i.e., r itself is exposed and we are finished. In the induction case, the outer constructor of r is either a type abstraction or a type application. If it is a type application, say r1 [R], we add R to the sequence B and apply the induction hypothesis. If it is a type abstraction, say λZ. r1, then there are two subcases to consider: (a) If the sequence of applications B is empty, then we can add Z to the
+
+    sequence of abstractions Y and apply the induction hypothesis. (b) If B is nonempty, then we may write t as
+
+[DISPLAY t = λY. ((λZ. r1) [B0] [B′])]
+
+    where B = B0B′. But this term contains an R-Beta2 redex; reducing this
+
+    redex leaves us with the term
+
+[DISPLAY t′ = λY. ([B0 , Z]r1 [B′])]
+
+    where [B0 , Z]r1 contains strictly fewer outer type abstractions and
+
+    applications than r. Furthermore, the subject reduction theorem tells
+
+    us that t′ has the same type as t. The desired result now follows by
+
+    applying the induction hypothesis.
+
+[(3)] Immediate from the inversion lemma. (4) Straightforward calculation from parts (1), (3), and (2) [twice]. (5) Immediate from part (2) and the inversion lemma. (6) By induction on the size of T1. In the base case, where T1 is a variable, this variable must come from X1X2, since otherwise we would have
+
+[DISPLAY [X1X2 , A](∀Y.T1) | = | ∀Y.W | = | ∀Z.(∀Y.W)→([X1 , B]T2),]
+
+which cannot be the case (there are no arrows on the left and at least one on the right). The other cases follow directly from the induction hypothesis. (7) Suppose, for a contradiction, that omega is typable. Then, by parts (1) and (3), there is some exposed term o = s u where
+
+    erase(s) = λx. x x erase(u) = λy. y y
+
+[DISPLAY Γ ⊢ s : U→V | Γ ⊢ u : U.]
+
+By part (2), there exist terms s′ = λR. (s0 [E]) and u′ = λV. (u0 [F]) with s0 and u0 exposed and
+
+    erase(s0) = λx. x x erase(u0) = λy. y y
+
+[DISPLAY Γ ⊢ s′ : U→V | Γ ⊢ u′ : U.]
+
+Since s′ has an arrow type, R must be empty. Similarly, since s0 and u0 are exposed, they must both begin with abstractions, so E and F are also empty, and we have
+
+    o′ = s′ u′
+
+[DISPLAY = | s0 (λV. u0) ⏎ = | (λx:Tx. w) (λV. λy:Ty. v),]
+
+where erase(w) = x x and erase(v) = y y. By the inversion lemma, U = Tx and
+
+[DISPLAY Γ, x:Tx ⊢ w : W | Γ, V, y:Ty ⊢ v : P.]
+
+Applying part (4) to the first of these, either (a) Tx = ∀X.Xi, or (b) Tx = ∀X1X2.T1→T2, and, for some A and B,
+
+[DISPLAY [X1X2 , A]T1 = [X1 , B](∀Z.T1→T2).]
+
+By part (5), Tx must have the second form, so, by part (6), the leftmost leaf of T1 is Xi ∈ X1X2.
+
+[DISPLAY Now, applying part (4) to the typing Γ, V, y:Ty ⊢ v : P, we have either]
+
+(a) Ty = ∀Y.Yi, or (b) Ty = ∀Y1Y2.S1→S2, and, for some C and C,
+
+[DISPLAY [Y1Y2 , C]S1 = [Y1 , D](∀Z′.S1→S2).]
+
+In the former case, we have immediately that the leftmost leaf of Ty is Yi ∈ Y. In the latter case, we can use (6) to see that that, again, the leftmost leaf of Ty is Yi ∈ Y1Y2. But, from the shape of o′ and the inversion lemma, we have
+
+    ∀V.Ty→V = Tx
+
+[DISPLAY = | ∀X1X2.T1→T2,]
+
+so, in particular, Ty = T1. In other words, the leftmost leaf of T1 is the same as that of Ty. In summary, then, we have Tx = ∀X1X2.(∀Y.S)→T2, with both leftmost-leaf(S) = Xi ∈ X1X2 and leftmost-leaf(S) = Yi ∈ Y. Since the variables X1X2 and Y are bound at different places, we have derived a contradiction: our original assumption that omega is typable must be false.
+
+[23.7.1] Solution:
+
+[DISPLAY let r = λX. ref (λx:X. x) in ⏎ (r[Nat] := (λx:Nat. succ x); ⏎ (!(r[Bool])) true);]
+
+24.1.1 Solution: The package p6 provides a constant a and a function f, but the only operation permitted by the types of these components is applying f to a some number of times and then throwing away the result. The package p7 allows us to use f to create values of type X, but we can’t do anything with these values. In p8, both components can be used, but now there is nothing hidden—we might as well drop the existential packaging altogether.
+
+[24.2.1] Solution:
+
+[DISPLAY stackADT = ⏎ {*List Nat, ⏎ {new = nil [Nat], ⏎ push = λn:Nat. λs:List Nat. cons [Nat] n s, ⏎ top = λs:List Nat. head [Nat] s, ⏎ pop = λs:List Nat. tail [Nat] s, ⏎ isempty = isnil [Nat]}} ⏎ as {∃Stack, {new: Stack, push: Nat→Stack→Stack, top: Stack→Nat, ⏎ pop: Stack→Stack, isempty: Stack→Bool}};]
+
+[▶] stackADT : {∃Stack,
+
+[DISPLAY {new:Stack,push:Nat→Stack→Stack,top:Stack→Nat, ⏎ pop:Stack→Stack,isempty:Stack→Bool}} ⏎ let {Stack,stack} = stackADT in ⏎ stack.top (stack.push 5 (stack.push 3 stack.new)); ⏎ ▶ 5 : Nat]
+
+[24.2.2] Solution:
+
+[DISPLAY counterADT = ⏎ {*Ref Nat, ⏎ {new = λ_:Unit. ref 1, ⏎ get = λr:Ref Nat. !r, ⏎ inc = λr:Ref Nat. r := succ(!r)}} ⏎ as {∃Counter, ⏎ {new: Unit→Counter, get: Counter→Nat, inc: Counter→Unit}}; ⏎ ▶ counterADT : {∃Counter, ⏎ {new:Unit→Counter,get:Counter→Nat, ⏎ inc:Counter→Unit}}]
+
+[24.2.3] Solution:
+
+[DISPLAY FlipFlop = {∃X, {state:X, methods: {read: X→Bool, toggle: X→X, ⏎ reset: X→X}}}; ⏎ f = {*Counter, ⏎ {state = zeroCounter, ⏎ methods = {read = λs:Counter. iseven (sendget s), ⏎ toggle = λs:Counter. sendinc s, ⏎ reset = λs:Counter. zeroCounter}}} ⏎ as FlipFlop; ⏎ ▶ f : FlipFlop]
+
+[24.2.4] Solution:
+
+[DISPLAY c = {*Ref Nat, ⏎ {state = ref 5, ⏎ methods = {get = λx:Ref Nat. !x, ⏎ inc = λx:Ref Nat. (x := succ(!x); x)}}} ⏎ as Counter;]
+
+24.2.5 Solution: This type would allow us to implement set objects with union methods, but it would prevent us from using them. To invoke the union method of such an object, we need to pass it two values of the very same representation type X. But these cannot come from two different set objects, since to obtain the two states we would need to open each object, and this would bind two distinct type variables; the state of the second set could not be passed to the union operation of the first. (This is not just stubbornness on the part of the typechecker: it is easy to see that it would be unsound to pass the concrete representation of one set to the union operation of another, since the representation of the second set may in general be arbitrarily different from the first.) So this version of the NatSet type only allows us to take the union of a set with itself! 24.3.2 Solution: At a minimum, we need to show that the typing and computation rules of existentials are preserved by the translation—i.e., that if we write
+
+[DISPLAY [[—]] for the function that performs all of these translations, then Γ ⊢ t : T ⏎  :]
+
+implies [[Γ]] ⊢ [[t]] [[T]] and t→∗ t′ implies [[t]]→∗ [[t′]]. These properties are easy to check. We might also hope to find that the converses are true— i.e., that an ill-typed term in the language with existentials is always mapped to an ill-typed term by the translation, and a stuck term to a stuck term; these properties, unfortunately, fail: for example, the translation maps the illtyped (and stuck) term ({*Nat, 0} as {∃X.X}) [Bool] to a well-typed (and not stuck) one. 24.3.3 Solution: I am not aware of any place where this is written out. It seems that it should be possible, but that the transformation will not be local syntactic sugar—it will need to be applied to a whole program all at once. 25.2.1 Solution: The d-place shift of a type T above cutoff c, written ↑dc (T), is defined as follows:
+
+[DISPLAY ( ⏎ ↑d (k) | = | k | if k < c ⏎ c | k + d | if k ≥ c ⏎ ↑dc (T1→T2) | = | ↑dc (T1)→↑dc (T2) ⏎ ↑dc (∀.T1) | = | ∀. ↑dc+1 (t1) ⏎ ↑dc ({∃,T1}) | = | {∃, ↑dc+1 (T1})]
+
+Write ↑d0 (T) for the d-place shift of all the variables in a type T, i.e., ↑d (T). 25.4.1 Solution: It makes space for the type variable X. The result of substituting v12 into t2 is supposed to be well-scoped in a context of the form Γ, X, whereas the original v12 is defined relative to just Γ. 26.2.3 Solution: One place where the full F<: rule is required is in the object encoding of Abadi, Cardelli, and Viswanathan (1996), also described in Abadi and Cardelli (1996).
+
+[26.3.4] Solution:
+
+[DISPLAY spluszz = λn:SZero. λm:SZero. ⏎ λX. λS<:X. λZ<:X. λs:X→S. λz:Z. ⏎ n [X] [S] [Z] s (m [X] [S] [Z] s z); ⏎ spluspn = λn:SPos. λm:SNat. ⏎ λX. λS<:X. λZ<:X. λs:X→S. λz:Z. ⏎ n [X] [S] [X] s (m [X] [S] [Z] s z); ⏎ ▶ spluspn : SPos → SNat → SPos]
+
+[26.3.5] Solution:
+
+[DISPLAY SBool | = ∀X. ∀T<:X. ∀F<:X. T→F→X; ⏎ STrue | = ∀X. ∀T<:X. ∀F<:X. T→F→T; ⏎ SFalse = ∀X. ∀T<:X. ∀F<:X. T→F→F; ⏎ tru = λX. λT<:X. λF<:X. λt:T. λf:F. t; ⏎ ▶ tru : STrue ⏎ fls = λX. λT<:X. λF<:X. λt:T. λf:F. f; ⏎ ▶ fls : SFalse ⏎ notft = λb:SFalse. λX. λT<:X. λF<:X. λt:T. λf:F. b[X][F][T] f t; ⏎ ▶ notft : SFalse → STrue ⏎ nottf = λb:STrue. λX. λT<:X. λF<:X. λt:T. λf:F. b[X][F][T] f t; ⏎ ▶ nottf : STrue → SFalse]
+
+26.4.3 Solution: In the abstraction and type abstraction cases in parts (1) and (2), and the quantifier case in (3) and (4). 26.4.5 Solution: Part (1) proceeds induction on subtyping derivations. All of the cases are either immediate (S-Refl, S-Top) or straightforward applications of the induction hypothesis (S-Trans, S-Arrow, S-All) except S-TVar, which is
+
+[DISPLAY more interesting. Suppose the final rule of the derivation of Γ, X<:Q, ∆ ⊢ S <:]
+
+T is an instance of S-TVar, i.e., S is some variable Y and T is the upper bound of Y in the context. There are two possibilities to consider. If X and Y are different variables, then the assumption Y<:T can also be found in the context Γ, X<:P, ∆, and the result is immediate. On the other hand, if X = Y, then
+
+[DISPLAY T = Q; to complete the argument, we need to show that Γ, X<:P, ∆ ⊢ X <: Q. We ⏎ have by S-TVar that Γ, X<:P, ∆ ⊢ X <: P. Moreover, by assumption, Γ ⊢ P <: Q, ⏎ so by weakening (Lemma 26.4.2), Γ, X<:P, ∆ ⊢ P <: Q. Pasting these two new]
+
+derivations together with S-Trans yields the desired result.
+
+    Part (2) is a routine induction on typing derivations, using part (1) for the subtyping premise of the type application case. 26.4.11 Solution: All the proofs are by straightforward induction on subtyping derivations. We show just the first, proceeding by case analysis on the final rule in the derivation. The cases for S-Refl and S-Top are immediate. S-TVar cannot happen (the left-hand side of the conclusion of S-TVar can only be a variable, not an arrow); similarly, S-All cannot happen. If the final rule is an instance of S-Arrow, the subderivations are the desired results. Finally,
+
+[DISPLAY suppose the last rule is an instance of S-Trans—i.e., we have Γ ⊢ S1→S2 <: U ⏎ and Γ ⊢ U <: T for some U. By the induction hypothesis, either U is Top (in]
+
+which case T is also Top by part (4) of the exercise and we are done) or else
+
+[DISPLAY U has the form U1→U2 with Γ ⊢ U1 <: S1 and Γ ⊢ S2 <: U2. In the latter case,]
+
+we apply the induction hypothesis again to the second subderivation of the original S-Trans to learn that either T = Top (and we are done) or else T has
+
+[DISPLAY the form T1→T2 with Γ ⊢ T1 <: U1 and Γ ⊢ U2 <: T2. Two uses of transitivity ⏎ tell us that Γ ⊢ T1 <: S1 and Γ ⊢ S2 <: T2, from which the desired result]
+
+follows by S-Arrow.
+
+[26.5.1] Solution:
+
+[RULE (S-Some)] premises: ()  conclusion: (Γ ⊢ S1 <: T1 ‖ Γ, X<:S1 ⊢ S2 <: T2)
+
+26.5.2 Solution: Without subtyping, there are just four:
+
+[DISPLAY {*Nat, {a=5,b=7}} as {∃X, {a:Nat,b:Nat}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, {a:X,b:Nat}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, {a:Nat,b:X}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, {a:X,b:X}};]
+
+With subtyping and bounded quantification, there are quite a few more—for example:
+
+[DISPLAY {*Nat, {a=5,b=7}} as {∃X, {a:Nat}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, {b:X}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, {a:Top,b:X}}; ⏎ {*Nat, {a=5,b=7}} as {∃X, Top}; ⏎ {*Nat, {a=5,b=7}} as {∃X<:Nat, {a:X,b:X}}; ⏎ {*Nat, {a=5,b=7}} as {∃X<:Nat, {a:Top,b:X}};]
+
+26.5.3 Solution: One way to accomplish this is to nest the reset counter ADT inside of the counter ADT:
+
+[DISPLAY counterADT = ⏎ {*Nat, ⏎ {new = 1, get = λi:Nat. i, inc = λi:Nat. succ(i), ⏎ rcADT = ⏎ {*Nat, ⏎ {new = 1, get = λi:Nat. i, inc = λi:Nat. succ(i), ⏎ reset = λi:Nat. 1}} ⏎ as {∃ResetCounter<:Nat, ⏎ {new: ResetCounter, get: ResetCounter→Nat, ⏎ inc: ResetCounter→ResetCounter, ⏎ reset: ResetCounter→ResetCounter}} }} ⏎ as {∃Counter, ⏎ {new: Counter, get: Counter→Nat, inc: Counter→Counter, ⏎ rcADT: ⏎ {∃ResetCounter<:Counter, ⏎ {new: ResetCounter, get: ResetCounter→Nat, ⏎ inc: ResetCounter→ResetCounter, ⏎ reset: ResetCounter→ResetCounter}}}}; ⏎ ▶ counterADT : {∃Counter, ⏎ {new:Counter,get:Counter→Nat,inc:Counter→Counter, ⏎ rcADT:{∃ResetCounter<:Counter, ⏎ {new:ResetCounter,get:ResetCounter→Nat, ⏎ inc:ResetCounter→ResetCounter, ⏎ reset:ResetCounter→ResetCounter}}}}]
+
+When these packages are opened, the result is that the context in which the remainder of the program is checked will contain type variable bindings of the form Counter<:Top, counter:{...}, ResetCounter<:Counter, resetCounter:{...}:
+
+[DISPLAY let {Counter,counter} = counterADT in ⏎ let {ResetCounter,resetCounter} = counter.rcADT in ⏎ counter.get ⏎ (counter.inc ⏎ (resetCounter.reset (resetCounter.inc resetCounter.new))); ⏎ ▶ 2 : Nat]
+
+26.5.4 Solution: All we need to do is to add bounds in the obvious places to the encoding from §24.3. At the level of types, we get:
+
+[DISPLAY def]
+
+    {∃X<:S,T} = ∀Y. (∀X<:S. T→Y) → Y. The changes at the level of terms follow directly from this.
+
+[27.1] Solution: Here is one way:
+
+[DISPLAY setCounterClass = ⏎ λM<:SetCounter. λR<:CounterRep. ⏎ λself: Ref(R→M). ⏎ λr: R. ⏎ {get = λ_:Unit. !(r.x), ⏎ set = λi:Nat. | r.x:=i, ⏎ inc = λ_:Unit. (!self r).set (succ((!self r).get unit))}; ⏎ ▶ setCounterClass : ∀M<:SetCounter. ⏎ ∀R<:CounterRep. ⏎ (Ref (R→M)) → R → SetCounter ⏎ instrCounterClass = ⏎ λM<:InstrCounter. ⏎ λR<:InstrCounterRep. ⏎ λself: Ref(R→M). ⏎ λr: R. ⏎ let super = setCounterClass [M] [R] self in ⏎ {get = (super r).get, ⏎ set = λi:Nat. (r.a:=succ(!(r.a)); (super r).set i), ⏎ inc = (super r).inc, ⏎ accesses = λ_:Unit. !(r.a)}; ⏎ ▶ instrCounterClass : ∀M<:InstrCounter. ⏎ ∀R<:InstrCounterRep. ⏎ (Ref (R→M)) → R → InstrCounter ⏎ newInstrCounter = ⏎ let m = ref (λr:InstrCounterRep. error as InstrCounter) in ⏎ let m’ = ⏎ instrCounterClass [InstrCounter] [InstrCounterRep] m in ⏎ (m := m’; ⏎ λ_:Unit. let r = {x=ref 1, a=ref 0} in m’ r); ⏎ ▶ newInstrCounter : Unit → InstrCounter]
+
+28.2.3 Solution: In the T-TAbs case, we add a trivial use of S-Refl to supply the extra premise for S-All. In the T-TApp case, the subtype inversion lemma (for
+
+[DISPLAY full F<:) tells us that N1 = ∀X<:N11.N12, with Γ ⊢ T11 <: N11 and Γ, X<:T11 ⊢ ⏎ N12 <: T12. Using transitivity, we see that Γ ⊢ T2 <: T11, which justifies using ⏎ TA-TApp to obtain Γ ⊢ t [T ] : [X , T ]N . We finish, as before, using ⏎ ▶ | 1 | 2 | 2 | 12]
+
+the preservation of subtyping under substitution (Lemma 26.4.8) to obtain
+
+[DISPLAY Γ ⊢ [X , T2]N12 <: [X , T2]T12 = T.]
+
+28.5.1 Solution: Theorem 28.3.5 (in particular, the case for S-All) fails for full F<:. 28.5.6 Solution: Note, first, that bounded and unbounded quantifiers should not be allowed to mix: there should be a subtyping rule for comparing two bounded quantifiers and another for two unbounded quantifiers, but no rule for comparing a bounded to an unbounded quantifier. Otherwise we’d be right back where we started!
+
+    For parts (1) and (2), see Katiyar and Sankar (1992) for details. For part (3), the answer is no: adding record types with width subtyping to the restricted system makes it undecidable again. The problem is that the empty record type is a kind of maximal type (among record types), and it can be used to cause divergence in the subtype checker using a modified version of Ghelli’s example. If T = ∀X<:{}. ¬{a: ∀Y<:X. ¬Y}, then the input X0<:{a:T} ⊢
+
+[DISPLAY X0 <: {a: ∀X1<:X0. ¬X1} will cause the subtype checker to diverge.]
+
+    Martin Hofmann helped me work out this example. The same observation was made by Katiyar and Sankar (1992).
+
+[28.6.3] Solution: 1. I count 9 common subtypes:
+
+[DISPLAY ∀X<:Y′→Z. Y→Z′ | ∀X<:Y′→Z. Top→Z′ | ∀X<:Y′→Z. X ⏎ ∀X<:Y′→Top. Y→Z′ | ∀X<:Y′→Top. Top→Z′ | ∀X<:Y′→Top. X ⏎ ∀X<:Top. Y→Z′ | ∀X<:Top. Top→Z′ | ∀X<:Top. X.]
+
+2. Both ∀X<:Y′→Z. Y→Z′ and ∀X<:Y′→Z. X are lower bounds for S and T,
+
+    but these two types have no common supertype that is also a subtype of
+
+    S and T. 3. Consider S→Top and T→Top. (Or ∀X<:Y′→Z. Y→Z′ and ∀X<:Y′→Z. X.) 28.7.1 Solution: The functions RX,Γ and LX,Γ , mapping types to their least X-free supertype and their largest X-free subtype, respectively, are defined in Figure A-2. (To avoid clutter, we elide the subscripts X and Γ.) The two definitions have different side-conditions, since, whenever L appears, we have to check whether it is defined (written L(T) ≠ fail), while R is always defined, thanks to the presence of the Top type. The correctness of these definitions is proved in Ghelli and Pierce (1998). 28.7.2 Solution: One easy way to show the undecidability of full bounded existentials (due to Ghelli and Pierce, 1998) is to give a translation [[—]] from subtyping problems in full F<: into subtyping problems in the system with
+
+[DISPLAY only existentials such that Γ ⊢ S <: T is provable in F<: iff [[Γ ⊢ S <: T]]]
+
+is provable in the system with existentials. This encoding can be defined on types by
+
+[DISPLAY [[X]] | = | X | [[Top]] | = | Top]
+
+    [[∀X<:T1.T2]] = ¬{∃X<:T1,¬[[T2]]} [[T1→T2]] = [[T1]]→[[T2]] where ¬S = ∀X<:S.X. We extend it to contexts by [[X1<:T1, , . . . , Xn<:Tn]] =
+
+[DISPLAY X1<:[[T1]], . . . , Xn<:[[Tn]], and to subtyping statements by [[Γ ⊢ S <: T]] = ⏎ [[Γ]] ⊢ [[S]] <: [[T]].]
+
+29.1.1 Solution: ∀X.X→X is a proper type, with elements like λX.λx:X.x. These terms are polymorphic functions that, when instantiated with a type T, yield a function from T to T. By contrast, λX.X→X is a type operator—a function
+
+[FIGURE Figure A-2: Minimal X-free supertype and maximal X-free subtype of a given type  (image: assets/fig/fig_p582_0.png)]
+
+that, when applied to a type T, yields the proper type T→T of functions from T to T.
+
+    In other words, ∀X.X→X is a type whose elements are term-level functions from types to terms; instantiating one of these (by applying it to a type, written t [T]) yields an element of the arrow type T→T. On the other hand, λX.X→X is itself a function (from types to types); instantiating it with a type T (written (λX.X→X) T) yields the type T→T itself, not one of its elements.
+
+[DISPLAY For example, if fn has type ∀X.X→X and Op = λX.X→X, then fn [T] :]
+
+T→T = Op T. 29.1.2 Solution: Nat→Nat is a (proper) type of functions, not a function at the level of types. 30.3 Solution: Lemma 30.3.1 is used in the T-Abs, T-TApp, and T-Eq cases. Lemma 30.3.2 is used in the T-Var case. 30.3.8 Solution: By induction on the total sizes of the given derivations, with a case analysis on the final rules of both. If either derivation ends with QR-Refl, then the other derivation is the desired result. If either derivation ends with QR-Abs, QR-Arrow, or QR-All, then by the form of the rules, both derivations must end with the same rule, and the result follows by straightforward use of the induction hypothesis. If both derivations end with QR-App, then the result again follows by straightforward use of the induction hypothesis. The remaining cases are more interesting.
+
+    If both derivations end with QR-AppAbs, then we have
+
+    S = (λX::K11.S12) S2 T = [X , T2]T12 U = [X , U2]U12, with
+
+    S12 ⇛ T12 S2 ⇛ T2 S12 ⇛ U12 S2 ⇛ U2. By the induction hypothesis, there are V12 and V2 such that
+
+    T12 ⇛ V12 T2 ⇛ V2 U12 ⇛ V12 U2 ⇛ V2. Applying Lemma 30.3.7 twice, we obtain [X , T2]T12 ⇛ [X , V2]V12 and [X , U2]U12 ⇛ [X , V2]V12—that is, T ⇛ V and U ⇛ V.
+
+    Finally, suppose one derivation (say, the first one) ends with QR-App and the other with QR-AppAbs. In this case, we have
+
+    S = (λX::K11.S12) S2 T = (λX::K11.T′12) T′2 U = [X , U2]U12, where again S12 ⇛ T12, S2 ⇛ T2, S12 ⇛ U12, and S2 ⇛ U2. Again, by the induction hypothesis, there are V12 and V2 such that T12 ⇛ V12, T2 ⇛ V2, U12 ⇛ V12, and U2 ⇛ V2. Applying rule QR-AppAbs to the first and second of these and Lemma 30.3.7 to the third and fourth gives us T ⇛ V and U ⇛ V. 30.3.10 Solution: We first observe that we can reorganize any derivation of S ⇚⇛∗ T so that neither symmetry nor transitivity is used in a subderivation of an instance of the symmetry rule—that is, we can get from S to T by a sequence of steps pasted together with QR-Trans, where each step consists of a singlestep reduction optionally followed by a single instance of symmetry. This sequence can be visualized as follows.
+
+[DISPLAY · ⏎  ??????????? ⏎ · w | ??' ⏎  ·???? |  | T ⏎ w ?????????' | w ⏎ S | ·  | ·  ⏎ ??????????? |  ⏎ ??' · w]
+
+(arrows pointing from right to left are reductions ending with symmetry, while left to right arrows are un-symmetrized reductions). We now use Lemma 30.3.8 repeatedly to add small diamonds to the bottom of this picture until we reach a common reduct of S and T.
+
+[DISPLAY · ⏎  ??????????? ⏎ · | w | ??' ⏎  ???? |  · | T ⏎ w ?????????' | w | ? w ⏎ S | ·  | ·  | ·  ⏎ ??????????? |  ⏎ ??' · w | ? w | ? w ⏎ · | · ⏎ ?· w | ? w ⏎ · ⏎ ?· w]
+
+The same argument can also be presented in a standard inductive form, without appealing to pictures, but this will probably just make it harder to understand without making it any more convincing. 30.3.17 Solution: If we add the first weird rule, the progress property will fail; preservation, though, is fine. If we add the second rule, both progress and preservation will fail. 30.3.20 Solution: Compare your solution with the sources for the fomega checker. 30.5.1 Solution: Instead of the type family FloatList n, we now have the parametric type family List T n, with the following operations:
+
+[DISPLAY nil | : | ∀X. FloatList X 0 ⏎ cons | : | ∀X. Πn:Nat. X → FloatList X (succ n) ⏎ hd | : | ∀X. Πn:Nat. List X (succ n) → X ⏎ tl | : | ∀X. Πn:Nat. List X (succ n) → List X n]
+
+[31.2.1] Solution:
+
+[DISPLAY Γ | ⊢ | A | <: | Id B | Yes ⏎ Γ | ⊢ | Id A | <: | B | Yes ⏎ Γ | ⊢ | λX.X | <: | λX.Top | Yes ⏎ Γ | ⊢ | λX. ∀Y<:X. Y | <: | λX. ∀Y<:Top. Y | No ⏎ Γ | ⊢ | λX. ∀Y<:X. Y | <: | λX. ∀Y<:X. X | Yes ⏎ Γ | ⊢ | F B | <: | B | Yes ⏎ Γ | ⊢ | B | <: | F B | No ⏎ Γ | ⊢ | F B | <: | F B | Yes ⏎ Γ | ⊢ | ∀F<:(λY.Top→Y). F A | <: | ∀F<:(λY.Top→Y). Top→B | Yes ⏎ Γ | ⊢ | ∀F<:(λY.Top→Y). F A | <: | ∀F<:(λY.Top→Y). F B | No ⏎ Γ | ⊢ | Top[*⇒*] | <: | Top[*⇒*⇒*] | No]
+
+32.5.1 Solution: The key observation is that Object M is an existential type: Object is an abbreviation for the operator
+
+    λM::*⇒*. {∃X, {state:X, methods:M X}} When we apply this to M we obtain a redex, which reduces to the existential type
+
+    {∃X, {state:X, methods:M X}}. Note that no subsumption—hence no information loss—is involved in this transformation. 32.7.2 Solution: The minimal typing property fails for the calculus the way we have defined it. Consider the term
+
+    {#x={a=5,b=7}}. This can be given both of the types {#x:{a:Nat}} and {#x:{a:Nat,b:Nat}}, but these types are incomparable. One reasonable fix for this is to explicitly annotate each invariant field in a record term with its intended type. This effectively gives the programmer the responsibility of choosing between the two types above.
+
+[32.5.2] Solution:
+
+[DISPLAY sendget = ⏎ λM<:CounterM. λo:Object M. ⏎ let {X, b} = o in b.methods.get(b.state); ⏎ sendreset = ⏎ λM<:ResetCounterM. λo:Object M. ⏎ let {X, b} = o in ⏎ {*X, ⏎ {state = b.methods.reset(b.state), ⏎ methods = b.methods}} | as Object M;]
+
+[32.9.1] Solution:
+
+[DISPLAY MyCounterM = ⏎ λR. {get: R→Nat, set:R→Nat→R, inc:R→R, accesses:R→Nat, ⏎ backup:R→R, reset:R→R}; ⏎ MyCounterR = {#x:Nat,#count:Nat,#old:Nat}; ⏎ myCounterClass = ⏎ λR<:MyCounterR. ⏎ λself: Unit→MyCounterM R. ⏎ λ_:Unit. ⏎ let super = instrCounterClass [R] self unit in ⏎ {get = super.get, ⏎ set = super.set, ⏎ inc = super.inc, ⏎ accesses = super.accesses, ⏎ reset = λs:R. s←x=s.old, ⏎ backup = λs:R. s←old=s.x} ⏎ as MyCounterM R; ⏎ mc = {*MyCounterR, ⏎ {state = {#x=0,#count=0,#old=0}, ⏎ methods = fix (myCounterClass [MyCounterR]) unit}} ⏎ as Object MyCounterM; ⏎ sendget [MyCounterM] ⏎ (sendreset [MyCounterM] (sendinc [MyCounterM] mc)); ⏎ “My dear Watson, try a little analysis yourself,” said he, with a touch of im- ⏎ patience. “You know my methods. Apply them, and it will be instructive to ⏎ compare results.” | —A. Conan Doyle, The Sign of the Four (1890) ⏎ How to put it impeccably may be left as an exercise for the reader. I avail ⏎ myself here of a favorite ploy by which mathematicians spare themselves ⏎ sticky patches of exposition. | —W. v. O. Quine (1987)]
+

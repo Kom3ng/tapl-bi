@@ -1,0 +1,356 @@
+# APPENDIX A (part 1 of 4): Solutions to Selected Exercises
+
+# CHAPTER A: Solutions to Selected Exercises
+
+3.2.4 Solution: |Si+1| = |Si|3 + |Si| × 3 + 3, and |S0| = 0. So |S3| = 59439. 3.2.5 Solution: A straightforward inductive proof does the trick. When i = 0, there is nothing to prove. Next, supposing that i = j + 1, for some j ≥ 0, and that Sj ⊆Si, we must show that Si ⊆Si+1—that is, for any term t ∈Si, we must show t ∈Si+1. So suppose we have t ∈Si. By the definition of Si as the union of three sets, we know that t must have one of three forms: 1. t ∈{true, false, 0}. In this case, we obviously have t ∈Si+1, by the
+
+    definition of Si+1. 2. t = succ t1, pred t1, or iszero t1, where t1 ∈Sj. Since Sj ⊆Si by the
+
+    induction hypothesis, we have t1 ∈Si, so t ∈Si+1 by definition of Si+1. 3. t = if t1 then t2 else t3, where t1, t2, t3 ∈Sj. Again, since Sj ⊆Si by
+
+    the induction hypothesis, we have t ∈Si+1, by the definition of Si+1. 3.3.4 Solution: (We give the argument just for the depth-induction principle; the others are similar.) We are told that, for each term s, if P(r) for all r with smaller depth than s, then P(s); we must now prove that P(s) holds for all s. Define a new predicate Q on natural numbers as follows:
+
+    Q(n) = ∀s with depth(s) = n. P(s) Now use natural number induction (2.4.2) to prove that Q(n) holds for all n. 3.5.5 Solution: Suppose P is a predicate on derivations of evaluation statements.
+
+    If, for each derivation D,
+
+[DISPLAY given P(C) for all immediate subderivations C ⏎ we can show P(D),]
+
+    then P(D) holds for all D.
+
+[3.5.10] Solution:
+
+[RULE ] premises: ()  conclusion: (t→ t′ ; t→∗ t′ ; t→∗ t ; t→∗ t′ ‖ t′ →∗ t′′)
+
+3.5.13 Solution: (1) 3.5.4 and 3.5.11 fail. 3.5.7, 3.5.8, and 3.5.12 remain valid. (2) Now just 3.5.4 fails; the rest remain valid. The interesting fact in the second part is that, even though single-step evaluation becomes nondeterministic in the presence of this rule, the final results of multi-step evaluation are still deterministic: all roads lead to Rome. Indeed, a rigorous proof of this fact is not very hard, though it is not as trivial as before. The main observation is that the single-step evaluation relation has the so-called diamond property: A.1 Lemma [Diamond Property]: If r→ s and r→ t, with s ≠ t, then there is
+
+[DISPLAY some term u such that s→ u and t→ u. | □]
+
+Proof: From the evaluation rules, it is clear that this situation can arise only when r has the form if r1 then r2 else r3. We proceed by induction on the pair of derivations used to derive r→ s and r→ t, with a case analysis on the final rules in both derivations. Case i: Suppose r→ s by E-IfTrue and r→ t by E-Funny2. Then, from the forms of these rules, we know that s = r2 and that t = if true then r′2 else r3, where r2 → r′2. But then choosing u = r′2 gives us what we need, since we know that s→ r′2 and we can see that t→ r′2 by E-IfTrue. Case ii: Suppose the final rule in the derivations of both r→ s and r→ t is E-If. By the form of E-If, we know s must have the form if r′1 then r2 else r3 and t must have the form if r′′1 then r2 else r3, where r1 → r′1 and r1 → r′′1 . But then, by the induction hypothesis, there is some term r′′′1 with r′1 → r′′′1 and r′′1 → r′′′1 . We can complete the argument for this case by taking u = if r′′′1 then r2 else r3 and observing that s→ u and t→ u by E-If.
+
+[DISPLAY The arguments for the other cases are similar. | □]
+
+    The proof of uniqueness of results now follows by a straightforward “diagram chase.” Suppose that r→∗ s and r→∗ t.
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+Then we can use Lemma A.1 to “pull together” s1 and t1
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | u2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+then use it to pull together s2 and u2 and again to pull together u2 and t2
+
+[DISPLAY r ⏎ s1 | t1 ⏎ s2 | u2 | t2 ⏎ . . . | . . . ⏎ s | t]
+
+and so on until we have pulled together s and t, building a complete large diamond out of individual single-step diamonds.
+
+    It follows that, if r can be evaluated to v and to w, then they must be the same (they are both normal forms, so the only way they can evaluate to the same thing is to start out the same). 3.5.14 Solution: By induction on the structure of t. Case: t is a value Since every value is in normal form, this case cannot occur. Case: t = succ t1 Looking at the evaluation rules, we find that only the rule E-Succ could possibly be used to derive t→ t′ and t→ t′′ (all the other rules have lefthand sides whose outermost constructor is something other than succ). So there must be two subderivations with conclusions of the form t1 → t′1 and t1 → t′′1 . By the induction hypothesis (which applies because t1 is a subterm of t), we obtain t′1 = t′′1 . But then succ t′1 = succ t′′1 , as required. Case: t = pred t1 Here there are three evaluation rules (E-Pred, E-PredZero, and E-PredSucc) that might have been used to reduce t to t′ and t′′. Notice, however, that these rules do not overlap: if t matches the left-hand side of one rule, then it definitely does not match the left-hand side of the others. (For example, if t matches E-Pred, then t1 is definitely not a value, in particular not 0 or succ v.) This tells us that the same rule must have been used to derive t→ t′ and t→ t′′. If that rule was E-Pred, then we use the induction hypothesis as in the previous case. If it was E-PredZero or E-PredSucc, then the result is immediate. Case: Other cases Similar. 3.5.16 Solution: Let us use the metavariable t to range over the new set of terms extended with wrong (including all terms with wrong as a subphrase), and g to range over the original set of “good” terms that do not involve wrong. Write t -w→ t′ for the new evaluation relation augmented with wrong transitions, and g→o g′ for the original form of evaluation. Now, the claim that the two treatments agree can be formulated precisely as follows: any (original) term whose evaluation gets stuck in the original semantics will evaluate to wrong in the new semantics, and vice versa. Formally:
+
+[DISPLAY o | w]
+
+A.2 Proposition: For all original terms g, (g→∗ g′, where g′ is stuck) iff (g→∗
+
+[DISPLAY wrong). | □]
+
+    To prove this, we proceed in several steps. First, we remark that the new transitions we have added do not invalidate Theorem 3.5.14.
+
+[DISPLAY A.3 | Lemma: The augmented evaluation relation is deterministic. | □]
+
+    This means that whenever g can take a single step to g′ in the original semantics, it can also step to g′ in the augmented semantics, and furthermore that g′ is the only term g can step to in the new semantics.
+
+    Next, we show that a term that is (already) stuck in the original semantics will always evaluate to wrong in the augmented semantics.
+
+[DISPLAY w ⏎ A.4 | Lemma: If g is stuck then g→∗ wrong. | □]
+
+Proof: By induction on the structure of g. Case: g = true, false, or 0 Can’t happen (we assumed that g is stuck). Case: g = if g1 then g2 else g3 Since g is stuck, g1 must be in normal form (or else E-If would apply). Clearly, g1 cannot be true or false (otherwise one of E-IfTrue or E-IfFalse would apply and g would not be stuck). Consider the remaining cases:
+
+    Subcase: g1 = if g11 then g12 else g13
+
+    Since g1 is in normal form and obviously not a value, it is stuck. The in-
+
+[DISPLAY w]
+
+    duction hypothesis tells us that g1 →∗ wrong. From this, we can construct
+
+[DISPLAY w]
+
+    a derivation of g→∗ if wrong then g2 else g3. Adding a final instance
+
+[DISPLAY w]
+
+    of rule E-If-Wrong yields g→∗ wrong, as required.
+
+    Subcase: g1 = succ g11
+
+    If g11 is a numeric value, then g1 is a badbool and rule E-If-Wrong im-
+
+    mediately yields g -w→ wrong. Otherwise, by definition g1 is stuck, and the
+
+[DISPLAY w]
+
+    induction hypothesis tells us that g1 →∗ wrong. From this derivation, we
+
+[DISPLAY w]
+
+    construct a derivation of g→∗ succ wrong. Adding a final instance of rule
+
+[DISPLAY w]
+
+    E-Succ-Wrong yields g→∗ wrong.
+
+    Other subcases:
+
+    Similar. Case: g = succ g1 Since g is stuck, we know (from the definition of values) that g1 must be in normal form and not a numeric value. There are two possibilities: either g1 is true or false, or else g1 itself is not a value, hence stuck. In the first case, rule E-Succ-Wrong immediately yields g -w→ wrong; in the second case, the
+
+[DISPLAY w]
+
+induction hypothesis gives us g1 →∗ wrong and we proceed as before. Other cases:
+
+[DISPLAY Similar. | □]
+
+    Lemmas A.3 and A.4 together give us the “only if” ( =⇒) half of Proposition A.2. For the other half, we need to show that a term that is “about to go wrong” in the augmented semantics is stuck in the original semantics. A.5 Lemma: If g -w→ t in the augmented semantics and t contains wrong as a
+
+[DISPLAY subterm, then g is stuck in the original semantics. | □]
+
+Proof: Straightforward induction on (augmented) evaluation derivations. □
+
+    Combining this with Lemma A.3 yields the “if” (⇐= ) half of Proposition A.2, and we are finished. 3.5.17 Solution: We prove the two directions of the “iff” separately, in Propositions A.7 and A.9. In each case, we begin with a technical lemma establishing some useful properties of multi-(small-)step evaluation. A.6 Lemma: If t1 →∗ t′1 then if t1 then t2 else t3 →∗ if t′1 then t2 else t3
+
+[DISPLAY (and similarly for the other term constructors). | □ ⏎ Proof: Easy induction. | □]
+
+[A.7] Proposition: If t ⇓ v then t→∗ v. □ Proof: By induction on the derivation of t ⇓ v, with a case analysis on the final rule used. Case B-Value: t = v Immediate. Case B-IfTrue: t = if t1 then t2 else t3
+
+[DISPLAY t1 ⇓ true ⏎ t2 ⇓ v]
+
+By the induction hypothesis, t1 →∗ true. By Lemma A.6,
+
+    if t1 then t2 else t3 →∗ if true then t2 else t3. By E-IfTrue, if true then t2 else t3 → t2. By the induction hypothesis, t2 →∗ v. The result then follows by the transitivity of→∗.
+
+[DISPLAY The other cases are similar. | □]
+
+[A.8] Lemma: If
+
+    if t1 then t2 else t3 →∗ v, then either t1 →∗ true and t2 →∗ v or t1 →∗ false and t3 →∗ v. Moreover, the evaluation sequences for t1 and t2 or t3 are strictly shorter than the given evaluation sequence. (And similarly for the other term constructors.) □ Proof: By induction on the length of the given evaluation sequence. Since a condition is not a value, there must be at least one step of evaluation. Proceed by case analysis on the final rule used in this step (note that it must be one of the If rules). Case E-If: if t1 then t2 else t3 → if t′1 then t2 else t3 →∗ v
+
+[DISPLAY t1 → t′1]
+
+By the induction hypothesis, either t′1 →∗ true and t2 →∗ v or t′1 →∗ false and t3 →∗ v. Adding the initial step t1 → t′1 to the derivation of t′1 →∗ true or t′1 →∗ false yields the desired result. It is easy to check that the resulting evaluation sequences are shorter than the original. Case E-IfTrue: if true then t2 else t2 → t2 →∗ v Immediate. Case E-IfFalse: if false then t2 else t2 → t3 →∗ v
+
+[DISPLAY Immediate. | □]
+
+[A.9] Proposition: If t→∗ v then t ⇓ v. □ Proof: By induction on the number of steps of small-step evaluation in the given derivation of t→∗ v.
+
+    If t→∗ v in 0 steps, then t = v and the result follows by B-Value. Otherwise, we proceed by case analysis on the form of t. Case: t = if t1 then t2 else t3 By Lemma A.8, either (1) t1 →∗ true and t2 →∗ v or (2) t1 →∗ false and t3 →∗ v. The arguments in both cases are similar, so suppose we have case (1). Lemma A.8 also tells us that the evaluation sequences for t1 →∗ true and t2 →∗ v are shorter than the given one for t, so the induction hypothesis applies, giving us t1 ⇓ true and t2 ⇓ v. From these, we can use rule B-IfTrue to derive t ⇓ v.
+
+[DISPLAY The cases for the other term constructors are similar. | □]
+
+4.2.1 Solution: Each time eval calls itself, it adds a try handler to the call stack. Since there is one recursive call for each step of evaluation, the stack will eventually overflow. In essence, wrapping the recursive call to eval in a try means that it is not a tail call, although it looks like one. A better (but less readable) version of eval is:
+
+[DISPLAY let rec eval t = ⏎ let t’opt = try ∃(eval1 t) with NoRuleApplies → None in ⏎ match t’opt with ⏎ ∃(t’) → eval t’ ⏎ | None → t]
+
+[5.2.1] Solution:
+
+[DISPLAY or = λb. λc. b tru c; ⏎ not = λb. b fls tru;]
+
+5.2.2 Solution:
+
+[DISPLAY scc2 = λn. λs. λz. n s (s z);]
+
+5.2.3 Solution:
+
+[DISPLAY times2 = λm. λn. λs. λz. m (n s) z; ⏎ Or, more compactly: ⏎ times3 = λm. λn. λs. m (n s);]
+
+5.2.4 Solution: Again, there is more than one way to do it:
+
+[DISPLAY power1 = λm. λn. m (times n) c1; ⏎ power2 = λm. λn. m n;]
+
+5.2.5 Solution:
+
+[DISPLAY subtract1 = λm. λn. n prd m;]
+
+5.2.6 Solution: Evaluating prd cn takes O(n) steps, since prd uses n to construct
+
+[DISPLAY a sequence of n pairs of numbers and then selects the first component of the ⏎ last pair of the sequence.]
+
+5.2.7 Solution: Here’s a simple one:
+
+[DISPLAY equal = λm. λn. ⏎ and (iszro (m prd n)) ⏎ (iszro (n prd m));]
+
+5.2.8 Solution: This is the solution I had in mind:
+
+[DISPLAY nil = λc. λn. n; ⏎ cons = λh. λt. λc. λn. c h (t c n); ⏎ head = λl. l (λh.λt.h) fls; ⏎ tail = λl. ⏎ fst (l (λx. λp. pair (snd p) (cons x (snd p))) ⏎ (pair nil nil)); ⏎ isnil = λl. l (λh.λt.fls) tru; ⏎ Here is a rather different approach: ⏎ nil = pair tru tru; ⏎ cons = λh. λt. pair fls (pair h t); ⏎ head = λz. fst (snd z); ⏎ tail = λz. snd (snd z); ⏎ isnil = fst;]
+
+5.2.9 Solution: We used if rather than test to prevent both branches of the conditional always being evaluated, which would make factorial diverge. To prevent this divergence when using test, we need to protect both branches by wrapping them in dummy lambda-abstractions. Since abstractions are values, our call-by-value evaluation strategy does not look underneath them, but instead passes them verbatim to test, which chooses one and passes it back. We then apply the whole test expression to a dummy argument, say c0, to force evaluation of the chosen branch.
+
+[DISPLAY ff = λf. λn. ⏎ test ⏎ (iszro n) (λx. c1) (λx. (times n (f (prd n)))) c0; ⏎ factorial = fix ff; ⏎ equal c6 (factorial c3); ⏎ ▶ (λx. λy. x)]
+
+5.2.10 Solution: Here’s a recursive function that does the job:
+
+[DISPLAY cn = λf. λm. if iszero m then c0 else scc (f (pred m)); ⏎ churchnat = fix cn;]
+
+A quick test that it works:
+
+[DISPLAY equal (churchnat 4) c4; ⏎ ▶ (λx. λy. x)]
+
+[5.2.11] Solution:
+
+[DISPLAY ff = λf. λl. ⏎ test (isnil l) ⏎ (λx. c0) (λx. (plus (head l) (f (tail l)))) c0; ⏎ sumlist = fix ff; ⏎ l = cons c2 (cons c3 (cons c4 nil)); ⏎ equal (sumlist l) c9; ⏎ ▶ (λx. λy. x)]
+
+A list-summing function can also, of course, be written without using fix:
+
+[DISPLAY sumlist’ = λl. l plus c0; ⏎ equal (sumlist l) c9; ⏎ ▶ (λx. λy. x)]
+
+5.3.3 Solution: By induction on the size of t. Assuming the desired property for terms smaller than t, we must prove it for t itself; if we succeed, we may conclude that the property holds for all t. There are three cases to consider: Case: t = x Immediate: |FV(t)| = |{x}| = 1 = size(t). Case: t = λx.t1 By the induction hypothesis, |FV(t1)| ≤ size(t1). We now calculate as follows: |FV(t)| = |FV(t1) \ {x}| ≤|FV(t1)| ≤ size(t1) < size(t). Case: t = t1 t2 By the induction hypothesis, |FV(t1)| ≤ size(t1) and |FV(t2)| ≤ size(t2). We now calculate as follows: |FV(t)| = |FV(t1) ∪ FV(t2)| ≤|FV(t1)| + |FV(t2)| ≤ size(t1) + size(t2) < size(t). 5.3.6 Solution: For full (non-deterministic) beta-reduction, the rules are:
+
+[RULE (E-AppAbs)] premises: (t1 → t′1 ; t t ‖ → t′ t)  conclusion: (1 2 ‖ 1 2 ; t2 → t′2 ; t t ‖ → t t′ ; 1 2 ‖ 1 2 ; (λx.t12) t2 → [x , t2]t12)
+
+(Note that the syntactic category of values is not used.)
+
+    For the normal-order strategy, one way of writing the rules is
+
+[RULE (E-AppAbs)] premises: (na1 → na′1 ; na t ‖ → na′ t ; 1 2 ‖ 1 2 ; t2 → t′2 ; nanf t ‖ → nanf t′)  conclusion: (1 2 ‖ 1 2 ; t1 → t′1 ; λx.t→ λx.t′ ; 1 ‖ 1 ; (λx.t12) t2 → [x , t2]t12)
+
+where the syntactic categories of normal forms, non-abstraction normal forms, and non-abstractions are defined as follows:
+
+[DISPLAY nf ::= | normal forms: ⏎ λx.nf ⏎ nanf ⏎ nanf ::= | non-abstraction normal forms: ⏎ x ⏎ nanf nf]
+
+[] na ::= non-abstractions:
+
+[DISPLAY x ⏎ t1 t2]
+
+(This definition is a bit awkward compared to the others. Normal-order reduction is usually defined by just saying “it’s like full beta-reduction, except that the left-most, outermost redex is always chosen first.”) The lazy strategy defines values as arbitrary abstractions—the same as call
+
+[] by value. The evaluation rules are:
+
+[RULE (E-AppAbs)] premises: (t1 → t′1 ; t t→ t′ t)  conclusion: (1 2 ‖ 1 2 ; (λx.t12) t2 → [x , t2]t12)
+
+[5.3.8] Solution:
+
+[RULE ] premises: (λx.t ⇓ λx.t ; t1 ⇓ λx.t12 ‖ t2 ⇓ v2 ‖ [x , v2]t12 ⇓ t′)  conclusion: (t1 t2 ⇓ t′)
+
+[6.1.1] Solution:
+
+[DISPLAY c0 = λ. λ. 0; ⏎ c2 = λ. λ. 1 (1 0); ⏎ plus = λ. λ. λ. λ. 3 1 (2 0 1); ⏎ fix = λ. (λ. 1 (λ. (1 1) 0)) (λ. 1 (λ. (1 1) 0)); ⏎ foo = (λ. (λ. 0)) (λ. 0);]
+
+6.1.5 Solution: The two functions can be defined as follows:
+
+[DISPLAY removenamesΓ(x) | = | the index of the rightmost x in Γ]
+
+removenamesΓ(λx.t1) = λ. removenamesΓ,x(t1) removenamesΓ(t1 t2) = removenamesΓ,x(t1) removenamesΓ,x(t2)
+
+[DISPLAY restorenamesΓ (k) | = | the kth name in Γ]
+
+restorenamesΓ (λ.t1) = λx. restorenamesΓ,x(t1)
+
+[DISPLAY where x is the first name not in dom(Γ)]
+
+restorenamesΓ (t1 t2) = restorenamesΓ,x(t1) restorenamesΓ,x(t2) The required properties of removenames and restorenames are proved by straightforward structural induction on terms.
+
+[6.2.2] Solution:
+
+[] 1. λ. λ. 1 (0 4)
+
+[] 2. λ. 0 3 (λ. 0 1 4)
+
+[6.2.5] Solution:
+
+    [0 , 1] (0 (λ.λ.2)) = 1 (λ. λ. 3)
+
+[DISPLAY i.e., | a (λx. λy. a)]
+
+    [0 , 1 (λ.2)] (0 (λ.1)) = (1 (λ.2)) (λ.(2 (λ.3)))
+
+[DISPLAY i.e., | (a (λz.a)) (λx.(a (λz.a))) ⏎ [0 , 1] (λ. 0 2) | = | λ. 0 2 ⏎ i.e., | λb. b a ⏎ [0 , 1] (λ. 1 0) | = | λ. 2 0 ⏎ i.e., | λa′. a a′]
+
+6.2.8 Solution: If Γ is a naming context, write Γ(x) for the index of x in Γ, counting from the right. Now, the property that we want is that removenamesΓ ([x , s]t) = [Γ(x) , removenamesΓ (s)](removenamesΓ(t)). The proof proceeds by induction on t, using Definitions 5.3.5 and 6.2.4, some simple calculations, and some easy lemmas about removenames and the other basic operations on terms. Convention 5.3.4 plays a crucial role in the abstraction case. 6.3.1 Solution: The only way an index could become negative would be if the variable numbered 0 actually occurred anywhere in the term we shift. But this cannot happen, since we’ve just performed a substitution for variable 0 (and since the term that we substituted for variable 0 was already shifted up, so it obviously cannot contain any instances of variable number 0). 6.3.2 Solution: The proof of equivalence of the presentations using indices and levels can be found in Lescanne and Rouyer-Degli (1995). De Bruijn levels are also discussed by de Bruijn (1972) and Filinski (1999, Section 5.2). 8.3.5 Solution: No: removing this rule breaks the progress property. If we really object to defining the predecessor of 0, we need to handle it in another way— e.g., by raising an exception (Chapter 14) if a program attempts it, or refining the type of pred to make clear that it can legally be applied only to strictly positive numbers, perhaps using intersection types (§15.7) or dependent types (§30.5). 8.3.6 Solution: Here’s a counterexample: the term (if false then true else 0) is ill-typed, but evaluates to the well-typed term 0. 8.3.7 Solution: The type preservation property for the big-step semantics is similar to the one we gave for the small-step semantics: if a well-typed term evaluates to some final value, then this value has the same type as the original term. The proof is similar to the one we gave. The progress property, on the other hand, now makes a much stronger claim: it says that every well-typed term can be evaluated to some final value—that is, that evaluation always terminates on well-typed terms. For arithmetic expressions, this happens to be the case, but for more interesting languages (languages involving general recursion, for example—cf. §11.11) it will often not be true. For such languages, we simply have no progress property: in effect, there is no way to tell the difference between reaching an error state and failing to terminate. This is one reason that language theorists generally prefer the small-step style.
+
+    A different alternative is to give a big-step semantics with explicit wrong transitions, in the style of Exercise 8.3.8. This style is used, for example, by Abadi and Cardelli for the operational semantics of their object calculus (Abadi and Cardelli, 1996, p. 87). 8.3.8 Solution: In the augmented semantics there are no stuck states at all—every non-value term either evaluates to another term in the ordinary way or else goes explicitly to wrong (this must be proved, of course)—so the progress property is trivial. The subject-reduction theorem, on the other hand, now tells us a little more. Since wrong has no type, saying that a well-typed term can evaluate only to another well-typed term tells us, in particular, that a well-typed term cannot take a step to wrong. In effect, the proof of the old progress theorem becomes part of the new proof of preservation. 9.2.1 Solution: Because the set of type expressions is empty (there is no base case in the syntax of types).
+
+[9.2.3] Solution: One such context is
+
+    Γ = f:Bool→Bool→Bool, x:Bool, y:Bool. In general, any context of the form
+
+    Γ = f:S→T→Bool, x:S, y:T where S and T are arbitrary types, will do the job. This sort of reasoning is central to the type reconstruction algorithm developed in Chapter 22. 9.4.1 Solution: T-True and T-False are introduction rules. T-If is an elimination rule. T-Zero and T-Succ are introduction rules. T-Pred and T-IsZero are elimination rules. Deciding whether succ and pred are introduction or elimination forms requires a little thought, since they can be viewed as both creating and using numbers. The key observation is that, when pred and succ meet, they make a redex. Similarly for iszero. 9.3.2 Solution: Suppose, for a contradiction, that the term x x does have a type T. Then, by the inversion lemma, the left-hand subterm (x) must have a type T1→T2 and the right-hand subterm (also x) must have type T1. Using the variable case of the inversion lemma, we find that x:T1→T2 and x:T1 must both come from assumptions in Γ. Since there can only be one binding for x in Γ, this means that T1→T2 = T1. But this means that size(T1) is strictly greater than size(T1→T2), an impossibility, and we have our contradiction.
+
+    Notice that if types were allowed to be infinitely large, then we could construct a solution to the equation T1→T2 = T1. We will return to this point in detail in Chapter 20.
+
+[DISPLAY 9.3.3 | Solution: Suppose that Γ ⊢ t : S and Γ ⊢ t : T. We show, by induction on a ⏎ derivation of Γ ⊢ t : T, that S = T.]
+
+Case T-Var: t = x
+
+[DISPLAY with x:T ∈ Γ]
+
+By case (1) of the inversion lemma (9.3.1), the final rule in any derivation of
+
+[DISPLAY Γ ⊢ t : S must also be T-Var, and S = T.]
+
+Case T-Abs: t = λy:T2.t1
+
+[DISPLAY T = T2→T1 ⏎ Γ, y:T2 ⊢ t1 : T1]
+
+By case (2) of the inversion lemma, the final rule in any derivation of Γ ⊢
+
+[DISPLAY t : S must also be T-Abs, and this derivation must have a subderivation with ⏎ conclusion Γ, y:T2 ⊢ t1 : S1, with S = T2→S1. By the induction hypothesis ⏎ (on the subderivation with conclusion (Γ, y:T2 ⊢ t1 : T1), we obtain S1 = T1,]
+
+from which S = T is immediate. Case T-App, T-True, T-False, T-If: Similar.
+
+[DISPLAY 9.3.9 | Solution: By induction on a derivation of Γ ⊢ t : T. At each step of the]
+
+induction, we assume that the desired property holds for all subderivations
+
+[DISPLAY (i.e., that if Γ ⊢ s : S and s→ s′, then Γ ⊢ s′ : S, whenever Γ ⊢ s : S is]
+
+proved by a subderivation of the present one) and proceed by case analysis on the last rule used in the derivation. Case T-Var: t = x x:T ∈ Γ Can’t happen (there are no evaluation rules with a variable as the left-hand side). Case T-Abs: t = λx:T1.t2 Can’t happen.
+
+[DISPLAY Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | Γ ⊢ t2 : T11 ⏎ T = T12]
+
+Looking at the evaluation rules in Figure 9-1 with applications on the lefthand side, we find that there are three rules by which t→ t′ can be derived: E-App1, E-App2, and E-AppAbs. We consider each case separately.
+
+    Subcase E-App1: t1 → t′1 t′ = t′1 t2
+
+    From the assumptions of the T-App case, we have a subderivation of the
+
+[DISPLAY original typing derivation whose conclusion is Γ ⊢ t1 : T11→T12. We can ⏎ apply the induction hypothesis to this subderivation, obtaining Γ ⊢ t′1 :]
+
+    T11→T12. Combining this with the fact (also from the assumptions of the
+
+[DISPLAY T-App case) that Γ ⊢ t2 : T11, we can apply rule T-App to conclude that ⏎ Γ ⊢ t′ : T.]
+
+    Subcase E-App2: t1 = v1 (i.e., t1 is a value)
+
+[DISPLAY t2 → t′2 ⏎ t′ = v1 t′2]
+
+    Similar.
+
+    Subcase E-AppAbs: t1 = λx:T11. t12
+
+[DISPLAY t2 = v2 ⏎ t′ = [x , v2]t12]
+
+    Using the inversion lemma, we can deconstruct the typing derivation for
+
+[DISPLAY λx:T11. t12, yielding Γ, x:T11 ⊢ t12 : T12. From this and the substitution ⏎ lemma (9.3.8), we obtain Γ ⊢ t′ : T12.]
+
+    The cases for boolean constants and conditional expressions are the same as in 8.3.3. 9.3.10 Solution: The term (λx:Bool. λy:Bool. y) (true true) is ill typed, but reduces to (λy:Bool.y), which is well typed.
+
+[11.2.1] Solution: t1 = (λx:Unit.x) unit
+
+[DISPLAY ti+1 | = | (λf:Unit→Unit. f(f(unit))) (λx:Unit.ti)]
+
+[11.3.2] Solution:
+
+[RULE (E-Wildcard)] premises: (Γ ⊢ t2 : T2)  conclusion: ((λ_:T11.t12) v2 → t12)
+
+The proof that these rules are derived from the abbreviation goes exactly like Theorem 11.3.1. 11.4.1 Solution: The first part is easy: if we desugar ascription using the rule t as T = (λx:T. x) t,x then it is straightforward to check that both the typing and the evaluation rules for ascription can be derived directly from the rules for abstraction and application.
+
+    If we change the evaluation rule for ascription to an eager version, then we need a more refined desugaring that delays evaluation of t until after the ascription has been thrown away. For example, we can use this one:
+
+[DISPLAY def]
+
+    t as T = (λx:Unit→T. x unit) (λy:Unit. t) where y is fresh. Of course, the choice of Unit here is inessential: any type would do.
+
+    The subtlety here is that this desugaring, though intuitively correct, does not give us exactly the properties of Theorem 11.3.1. The reason is that a desugared ascription takes two steps of evaluation to disappear, while the high-level rule E-Ascribe works in a single step. However, this should not surprise us: we can think of this desugaring as a simple form of compilation, and observe that the compiled forms of nearly every high-level construct require multiple steps of evaluation in the target language for each atomic reduction in the source language. What we should do, then, is weaken the requirements of 11.3.1 to demand only that each high-level evaluation step should be matched by some sequence of low-level steps:
+
+    if t→E t′, then e(t)→∗I e(t′).
+
+    A final subtlety is that the other direction—i.e., the fact that reductions of a desugared term can always be “mapped back” to reductions of the original term—requires a little care to state precisely, since the elimination of a desugared ascription takes two steps, and after the first step the low-level term does not correspond to the desugaring of either the original term with a high-level ascription or the term in which it has been eliminated. What is true, though, is that the first reduction of a desugared term can always be “completed” by taking it one more step to reach the desugaring of another high-level term. Formally, if e(t)→I s, then s→∗ e(t′), with t→E t′. 11.5.1 Solution: Here is what you need to add:
+

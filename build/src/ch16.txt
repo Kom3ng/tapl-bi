@@ -1,0 +1,248 @@
+# CHAPTER 16: Metatheory of Subtyping
+
+The definition in the previous chapter of the simply typed lambda-calculus with subtyping is not immediately suitable for implementation. Unlike the other calculi we have seen, the rules of this system are not syntax directed— they cannot just be “read from bottom to top” to yield a typechecking algorithm. The main culprits are the rules of subsumption (T-Sub) in the typing relation and transitivity (S-Trans) in the subtype relation.
+
+    The reason T-Sub is problematic is that the term in its conclusion is specified as a bare metavariable t:
+
+[RULE (T-Sub)] premises: ()  conclusion: (Γ ⊢ t : S ‖ S <: T)
+
+Every other typing rule specifies a term of some specific form—T-Abs applies only to lambda-abstractions, T-Var only to variables, etc.—while T-Sub can be applied to any kind of term. This means that, if we are given a term t whose type we are trying to calculate, it will always be possible to apply either T-Sub or the other rule whose conclusion matches the shape of t.
+
+    S-Trans is problematic for the same reason—its conclusion overlaps with the conclusions of all the other rules.
+
+[RULE (S-Trans)] premises: ()  conclusion: (S <: U ‖ U <: T)
+
+Since S and T are bare metavariables, we can potentially use S-Trans as the final rule in a derivation of any subtyping statement. Thus, a naive “bottom to top” implementation of the subtyping rules would never know whether to try using this rule or whether to try another rule whose more specific conclusion also matches the two types whose membership in the subtype relation we are trying to check.
+
+    There is one other problem with S-Trans. Both of its premises mention the metavariable U, which does not appear in the conclusion. If we read the rule naively from bottom to top, it says that we should guess a type U and then
+
+[DISPLAY attempt to show that S <: U and U <: T. Since there are an infinite number of]
+
+Us that we could guess, this strategy has little hope of success.
+
+    The S-Refl rule also overlaps the conclusions of the other subtyping rules. This is less severe than the problems with T-Sub and S-Trans: the reflexivity rule has no premises, so if it matches a subtyping statement we are trying to prove, we can succeed immediately. Still, it is another reason why the rules are not syntax directed.
+
+    The solution to all of these problems is to replace the ordinary (or declarative) subtyping and typing relations by two new relations, called the algorithmic subtyping and algorithmic typing relations, whose sets of inference rules are syntax directed. We then justify this switch by showing that the original subtyping and typing relations actually coincide with the algorithmic
+
+[DISPLAY presentations: the statement S <: T is derivable from the algorithmic subtyp-]
+
+ing rules iffit is derivable from the declarative rules, and a term is typable by the algorithmic typing rules iffit is typable under the declarative rules.
+
+    We develop the algorithmic subtype relation in §16.1 and the algorithmic typing relation in §16.2. §16.3 addresses the special typechecking problems of multi-branch constructs like if...then...else, which require additional structure (the existence of least upper bounds, or joins, in the subtype relation). §16.4 considers the minimal type Bot.
+
+## SECTION 16.1 Algorithmic Subtyping
+
+A crucial element of any implementation of a language with subtyping is an algorithm for checking whether one type is a subtype of another. This subtype checker will be called by the typechecker when, for example, it encounters an application t1 t2 where t1 has type T→U and t2 has type S. Its function is to
+
+[DISPLAY decide whether the statement S <: T is derivable from the subtyping rules in]
+
+Figures 15-1 and 15-3. It accomplishes this by checking whether (S, T) belongs
+
+[DISPLAY to another relation, written ⊢ S <: T (“S is algorithmically a subtype of T”), ⏎ ▶]
+
+which is defined in such a way that membership can be decided simply by following the structure of the types, and which contains the same pairs of types as the ordinary subtype relation. The significant difference between the declarative and algorithmic relations is that the algorithmic relation drops the S-Trans and S-Refl rules.
+
+    To begin with, we need to reorganize the declarative system a little. As we saw on page 184, we need to use transitivity to “paste together” subtyping
+
+[→{}<:] Extends 15-1 and 15-3
+
+[FIGURE Figure 16-1: Subtype relation with records (compact version)  (image: assets/fig/fig_p233_0.png)]
+
+derivations for records involving combinations of depth, width, and permutation subtyping. Before we can drop S-Trans, we must first add a rule that bundles depth, width, and permutation subtyping into one:
+
+[RULE (S-Rcd)] premises: (<: ; { ‖ ∈1 } ⊆{ ‖ ∈1 } ‖ = ; li i ..n ‖ kj j ..m ‖ kj ‖  li implies Sj ‖  Ti)  conclusion: ({kj:Sj j∈1..m} ‖  {li:Ti i∈1..n} ; 16.1.1 ‖ Lemma: If S <: T is derivable from the subtyping rules including S-RcdDepth,)
+
+S-Rcd-Width, and S-Rcd-Perm (but not S-Rcd), then it can also be derived using S-Rcd (and not S-RcdDepth, S-Rcd-Width, or S-Rcd-Perm), and vice
+
+[DISPLAY versa. | □ ⏎ Proof: Straightforward induction on derivations. | □]
+
+    Lemma 16.1.1 justifies eliminating rules S-RcdDepth, S-Rcd-Width, and S-Rcd-Perm in favor of S-Rcd. Figure 16-1 summarizes the resulting system.
+
+    Next, we show that, in the system of Figure 16-1, the reflexivity and transitivity rules are inessential.
+
+[16.1.2] Lemma:
+
+[DISPLAY 1. S <: S can be derived for every type S without using S-Refl. ⏎ 2. If S <: T is derivable, then it can be derived without using S-Trans. | □ ⏎ Proof: Exercise [Recommended, «««]. | □]
+
+16.1.3 Exercise [«]: If we add the type Bool, how do these properties change? □ This brings us to the definition of the algorithmic subtype relation. 16.1.4 Definition: The algorithmic subtyping relation is the least relation on types
+
+[DISPLAY closed under the rules in Figure 16-2. | □]
+
+[FIGURE Figure 16-2: Algorithmic subtyping  (image: assets/fig/fig_p234_0.png)]
+
+    [→{}<:] We say that the algorithmic rules are sound because every statement that can be derived from algorithmic rules can also be derived from the declarative rules (the algorithmic rules do not prove anything new), and complete because every statement that can be derived from the declarative rules can also be derived from the algorithmic rules (the algorithmic rules prove everything that could be proved before).
+
+[DISPLAY 16.1.5 | Proposition [Soundness and completeness]: S <: T iff ⊢ S <: T. | □ ⏎ ▶]
+
+Proof: Each direction proceeds by induction on derivations, using one of the
+
+[DISPLAY two previous lemmas. | □]
+
+    Now the algorithmic rules, being syntax directed, can be read directly as an algorithm for checking the algorithmic subtype relation (and hence also the declarative subtype relation). In a more conventional pseudocode notation, the algorithm looks like this:
+
+    subtype(S, T) = if T = Top, then true
+
+[DISPLAY else if S = S1→S2 and T = T1→T2 ⏎ then subtype(T1, S1) ∧ subtype(S2, T2) ⏎  = | ∈1 |  = | ∈1 ⏎ else if S |  {kj:Sj j ..m} and T |  {li:Ti i ..n} ⏎ { | ∈1 } ⊆{ | ∈1 } ⏎ then | li i ..n | kj j ..m ⏎ ∧ for all i there is some j ∈ 1..m with kj = li ⏎ and subtype(Sj, Ti) ⏎ else false.]
+
+A concrete realization of this algorithm in ML appears in Chapter 17.
+
+    Finally, we need to verify that the algorithmic subtype relation is total—i.e., that the recursive function subtype derived from the algorithmic rules returns either true or false, for every pair of inputs, after a finite amount of time.
+
+[DISPLAY 16.1.6 | Proposition [Termination]: If ⊢ S <: T is derivable, then subtype(S, T) will ⏎ ▶ ⏎ return true. If not, then subtype(S, T) will return false. | □]
+
+    This theorem, together with the soundness and completeness of the algorithmic rules, essentially asserts that the subtype function is a decision procedure for the declarative subtype relation. Proof: The first claim is easy to check (by a straightforward induction on a
+
+[DISPLAY derivation of ⊢ S <: T). Conversely, it is also easy to check that, if subtype(S, T) ⏎ ▶ ⏎ returns true, then ⊢ S <: T. Thus, to establish the second claim, it suffices to ⏎ ▶]
+
+show that subtype(S, T) must always return something—i.e., that it cannot diverge. This we can do by observing that the sum of the sizes of the input pair S and T is always strictly larger than the sum of the sizes of the arguments to any recursive call that that algorithm makes. Since this sum is always positive,
+
+[DISPLAY an infinite sequence of recursive calls is not possible. | □]
+
+    The reader may wonder whether we could have saved ourselves all the work in this section by simply taking the algorithmic definition of the subtype relation as the official definition and never even mentioning the declarative version. The answer is a qualified “Yes.” We can certainly take the algorithmic definition as the official one when defining the calculus, if we prefer. However, this does not actually save much work, because, to show that the typing relation (which depends on the subtype relation) is well-behaved, we will need to know that subtyping is reflexive and transitive, and these proofs involve more or less the same work as we have done here. (On the other hand, language definitions do often adopt an algorithmic presentation of the typing relation. We will see one example of this in Chapter 19.)
+
+## SECTION 16.2 Algorithmic Typing
+
+Having gotten the subtype relation under control, we need to do the same with the typing relation. As we saw on page 209, the only non-syntax-directed typing rule is T-Sub, so this is the one we must deal with. As with S-Trans in the previous section, we cannot simply delete the subsumption rule: we must first examine where it plays a critical role in typing and enrich the other typing rules to achieve the same effects in a more syntax-directed way.
+
+    Clearly, one critical use of subsumption is bridging gaps between the types expected by functions and the actual types of their arguments. A term like
+
+[DISPLAY (λr:{x:Nat}. r.x) {x=0,y=1}]
+
+is not typable without subsumption.
+
+    Perhaps surprisingly, this is the only situation where subsumption plays a crucial role in typing. In every other case where subsumption is used in a typing proof, the same statement can be proved by a different derivation in which subsumption is “postponed” by moving it down the tree toward the root. To see why this works, it is instructive to experiment a little with typing derivations involving subsumption, taking each typing rule in turn and thinking about how a derivation ending with this rule can be reorganized if one of its immediate subderivations ends with T-Sub.
+
+    For example, suppose we are given a typing derivation ending with T-Abs, whose immediate subderivation ends with T-Sub.
+
+[RULE ] premises: (... ‖ ... ; Γ, x:S1 ⊢ s2 : S2 ‖ S2 <: T2 ; (T-Sub))  conclusion: (Γ, x:S1 ⊢ s2 : T2 ; (T-Abs) ; Γ ⊢ λx:S1.s2 : S1→T2)
+
+Such a derivation can be rearranged so that subsumption is used after the abstraction rule to achieve the same conclusion:
+
+[RULE (S-Arrow)] premises: (... ‖ ... ; (S-Refl) ; Γ, x:S1 ⊢ s2 : S2 ‖ S1 <: S1 ‖ S2 <: T2 ; (T-Abs) ; Γ ⊢ λx:S1.s2 : S1→S2 ‖ S1→S2 <: S1→T2 ; (T-Sub))  conclusion: (Γ ⊢ λx:S1.s2 : S1→T2)
+
+    A more interesting case is the application rule T-App. Here there are two subderivations, either of which might end with T-Sub. Consider first the case where subsumption appears at the end of the left-hand subderivation.
+
+[RULE (T-App)] premises: (... ‖ ... ; (S-Arrow) ;  : ‖  <: ‖ ... ; Γ ⊢ s1 S11→S12 ‖ S11→S12 ‖  T11→T12 ; (T-Sub) ; Γ ⊢ s1 : T11→T12 ‖ Γ ⊢ s2 : T11)  conclusion: (Γ ⊢ s1 s2 : T12)
+
+From the results in the previous section, we may assume that the final rule
+
+[DISPLAY in the derivation of S11→S12 <: T11→T12 is neither S-Refl nor S-Trans. Given]
+
+the form of its conclusion, this rule can then only be S-Arrow.
+
+[RULE (T-App)] premises: (... ‖ ... ; ... ‖  <: ‖  <: ; T11 ‖  S11 ‖ S12 ‖  T12 ; (S-Arrow) ;  : ‖  <: ‖ ... ; Γ ⊢ s1 S11→S12 ‖ S11→S12 ‖  T11→T12 ; (T-Sub) ; Γ ⊢ s1 : T11→T12 ‖ Γ ⊢ s2 : T11)  conclusion: (Γ ⊢ s1 s2 : T12)
+
+Rewriting to eliminate the instance of T-Sub has an interesting effect.
+
+[RULE (T-Sub)] premises: (... ‖ ... ; ... ‖  : ‖  <: ; Γ ⊢ s2 T11 ‖ T11 ‖  S11 ;  : ‖  : ‖ (T-Sub) ‖ ... ; Γ ⊢ s1 S11→S12 ‖ Γ ⊢ s2 S11 ; (T-App) ; Γ ⊢ s1 s2 : S12 ‖ S12 <: T12)  conclusion: (Γ ⊢ s1 s2 : T12)
+
+The right-hand subderivation of the original instance of S-Arrow has been pushed down to the bottom of the tree, where a new instance of T-Sub raises the type of the whole application node. On the other hand, the left-hand subderivation has been pushed up into the derivation for the argument s2.
+
+    Suppose instead that the instance of T-Sub that we want to relocate occurs at the end of the right-hand subderivation of an instance of T-App.
+
+[RULE ] premises: (... ‖ ... ; ... ‖  : ‖  <: ; Γ ⊢ s2 T2 ‖ T2 ‖  T11 ; (T-Sub) ; Γ ⊢ s1 : T11→T12 ‖ Γ ⊢ s2 : T11 ; (T-App))  conclusion: (Γ ⊢ s1 s2 : T12)
+
+The only thing we can do with this instance of T-Sub is to move it over into the left-hand subderivation—partly reversing the previous transformation.
+
+[RULE (T-App)] premises: (... ; (S-Refl) ; ... ‖  <: ‖  <: ; T2 ‖  T11 ‖ T12 ‖  T12 ;  : ‖  <: ‖ (S-Arrow) ‖ ... ; Γ ⊢ s1 T11→T12 ‖ T11→T12 ‖  T2→T12 ; (T-Sub) ; Γ ⊢ s1 : T2→T12 ‖ Γ ⊢ s2 : T2)  conclusion: (Γ ⊢ s1 s2 : T12)
+
+So we see that the use of subsumption for promoting the result type of an application can be moved down past the T-App rule, but that the use of subsumption for matching the argument type and the domain type of the function cannot be eliminated. It can be moved from one premise to the other—we can promote the type of the argument to match the domain of the function, or we can promote the type of the function (by demoting its argument type) so that it expects an argument of the type we actually plan to give it—but we cannot get rid of the subsumption altogether. This observation corresponds precisely with our intuition that this gap-bridging use of subsumption is essential to the power of the system.
+
+    Another case we have to consider is where the last rule in a derivation is subsumption and its immediate subderivation also ends with subsumption. In this case, the two adjacent uses of subsumption can be coalesced into one—i.e., any derivation of the form
+
+[RULE ] premises: (... ‖ ... ;  : ‖  <: ‖ ... ; Γ ⊢ s S ‖ S ‖  U ; (T-Sub) ; Γ ⊢ s : U ‖ U <: T ; (T-Sub))  conclusion: (Γ ⊢ s : T ; can be rewritten: ‖ ... ‖ ... ; ... ‖  <: ‖  <: ; S ‖  U ‖ U ‖  T ; (S-Trans) ; Γ ⊢ s : S ‖ S <: T ; (T-Sub) ; Γ ⊢ s : T)
+
+16.2.1 Exercise [« 3]: To finish the experiment, show how to perform similar rearrangements on derivations in which T-Sub is used before T-Rcd or T-Proj. □
+
+    By applying these transformations repeatedly, we can rewrite an arbitrary typing derivation into a special form where T-Sub appears in only two places: at the end of right-hand subderivations of applications, and at the very end of the whole derivation. Moreover, if we simply delete the one at the very end, no great harm will result: we will still have a derivation assigning a type to the same term—the only difference is that the type assigned to this term may be a smaller (i.e., better!) one. This leaves just one place, applications, where uses of subsumption can still occur. To deal with this case, we can replace the application rule by a slightly more powerful one
+
+[RULE ] premises: ()  conclusion: (Γ ⊢ t1 : T11→T12 ‖ Γ ⊢ t2 : T2 ‖ T2 <: T11)
+
+incorporating a single instance of subsumption as a premise. Every subderivation of the form application-preceded-by-subsumption can be replaced by a use of this rule, which leaves us with no uses of T-Sub at all. Moreover, the enriched application rule is syntax directed: the shape of the term in the conclusion prevents it from overlapping with the other rules.
+
+[FIGURE Figure 16-3: Algorithmic typing  (image: assets/fig/fig_p239_0.png)]
+
+    [→{}<:] This transformation yields a syntax-directed set of typing rules that assigns types to the same terms as the original typing rules. These rules are summarized in the following definition. As we did for the algorithmic subtyping
+
+[DISPLAY rules, we write the algorithmic relation with a funny turnstile, Γ ⊢ t : T, to ⏎ ▶]
+
+distinguish it from the declarative relation. 16.2.2 Definition: The algorithmic typing relation is the least relation closed under the rules in Figure 16-3. The premise T1 = T11→T12 in the application rule is simply an explicit reminder of the sequencing of operations during typechecking: first we calculate a type T1 for t1; then we check that T1 has the form T11→T12, etc. The rule would have exactly the same force if we dropped
+
+[DISPLAY this premise and instead wrote the first premise as Γ ⊢ t : T →T . Simi- ⏎ ▶ 1 | 11 | 12]
+
+larly for TA-Proj. Also, the subtyping premise in the application rule is written with a funny turnstile; since we know that the algorithmic and declarative presentations of subtyping are equivalent, this choice is a matter of taste. □ 16.2.3 Exercise [« 3]: Show that the type assigned to a term by the algorithmic rules can decrease during evaluation by finding two terms s and t with algo-
+
+[DISPLAY  <: ⏎ rithmic types S and T such that s→∗ t and T |  S, but S̸ <: T. | □]
+
+    We now need to check formally that the algorithmic typing rules correspond to the original declarative rules. (The transformations on typing derivations that we enumerated above are too informal to be considered a proof. They could be turned into one, but it would be longer and heavier than necessary: it is simpler just to argue by induction on derivations, as usual.) As we did for subtyping, we argue that the algorithmic typing relation is both sound and complete with respect to the original declarative rules.
+
+    The soundness property is unchanged: every typing statement that can be derived from the algorithmic rules also follows from the declarative rules.
+
+[DISPLAY 16.2.4 | Theorem [Soundness]: If Γ ⊢ t : T, then Γ ⊢ t : T. | □ ⏎ ▶ ⏎ Proof: Straightforward induction on algorithmic typing derivations. | □]
+
+    Completeness, though, looks a little different. The ordinary typing relation can be used to assign many types to a term, while the algorithmic typing relation assigns at most one (as can easily be checked). So a straightforward converse of Theorem 16.2.4 is clearly not going to hold. Instead, we can show that if a term t has a type T under the ordinary typing rules, then it has a
+
+[DISPLAY better type S under the algorithmic rules, in the sense that S <: T. In other]
+
+words, the algorithmic rules assign each typable term its smallest possible (minimal) type. The completeness theorem is often called the Minimal Typing theorem, since (when combined with Theorem 16.2.4) it amounts to showing that each typable term in the declarative system has a minimal type.
+
+[DISPLAY 16.2.5 | Theorem [Completeness, or Minimal Typing]: If Γ ⊢ t : T, then Γ ⊢ t : S ⏎ ▶ ⏎ for some S <: T. | □ ⏎ Proof: Exercise [Recommended, ««]. | □]
+
+16.2.6 Exercise [««]: If we dropped the arrow subtyping rule S-Arrow but kept the rest of the declarative subtyping and typing rules the same, would the system still have the minimal typing property? If so, prove it. If not, give an example
+
+[DISPLAY of a typable term with no minimal type. | □]
+
+## SECTION 16.3 Joins and Meets
+
+Typechecking expressions with multiple result branches, such as conditionals or case expressions, in a language with subtyping requires some additional machinery. For example, recall the declarative typing rule for conditionals.
+
+[RULE (T-If)] premises: ()  conclusion: (Γ ⊢t1 : Bool ‖ Γ ⊢t2 : T ‖ Γ ⊢t3 : T)
+
+The rule requires that the types of the two branches be the same, and assigns this type to the whole conditional. But in the presence of subsumption, there may be many ways of giving the two branches the same type. For example,
+
+[DISPLAY if true then {x=true,y=false} else {x=false,z=true};]
+
+has type {x:Bool}, since the then part has minimal type {x:Bool,y:Bool}, which can be promoted to {x:Bool} using T-Sub, and similarly the else part has minimal type {x:Bool,z:Bool}, which can also be promoted to {x:Bool}. The same term also has types {x:Top} and {}—in fact, any type that is a supertype of both {x:Bool,y:Bool} and {x:Bool,z:Bool}. The minimal type for the whole conditional is therefore the least type that is a supertype of both {x:Bool,y:Bool} and {x:Bool,z:Bool}—i.e., {x:Bool}. In general, to calculate the minimal type of an arbitrary conditional expression, we need to calculate the minimal types of its then and else branches and then calculate the least common supertype of these. This type is often called the join of the types of the branches, since it corresponds to the usual join of two elements of a partial order. 16.3.1 Definition: A type J is called a join of a pair of types S and T, written S ∨
+
+[DISPLAY T = J, if S <: J, T <: J, and, for all types U, if S <: U and T <: U, then J <: U. ⏎ Similarly, we say that a type M is a meet of S and T, written S ∧ T = M, if M <: S, ⏎ M <: T, and, for all types L, if L <: S and L <: T, then L <: M. | □]
+
+    Depending on how the subtype relation in a particular language with subtyping is defined, it may or may not be the case that every pair of types has a join. A given subtype relation is said to have joins if, for every S and T, there is some J that is a join of S and T. Similarly, a subtype relation is said to have meets if, for every S and T, there is some M that is a meet of S and T.
+
+    The subtype relation that we are considering in this section has joins, but not meets. For example, the types {} and Top→Top do not have any common subtypes at all, so they certainly have no greatest one. However, a slightly weaker property does hold. A pair of types S and T is said to be bounded
+
+[DISPLAY below if there is some type L such that L <: S and L <: T. A given subtype]
+
+relation is said to have bounded meets if, for every S and T such that S and T are bounded below, there is some M that is a meet of S and T.
+
+    Joins and meets need not be unique. For example, {x:Top,y:Top} and {y:Top,x:Top} are both joins of the pair of types {x:Top,y:Top,z:Top} and {x:Top,y:Top,w:Top}. However, two different joins (or meets) of the same pair of types must each be a subtype of the other. 16.3.2 Proposition [Existence of joins and bounded meets]: 1. For every pair of types S and T, there is some type J such that S ∨ T = J. 2. For every pair of types S and T with a common subtype, there is some type
+
+[DISPLAY M such that S ∧ T = M. | □ ⏎ Proof: Exercise [Recommended, «««]. | □]
+
+    Using the join operation we can now give an algorithmic rule for the if construct in the presence of subtyping.
+
+[RULE (TA-If)] premises: ()  conclusion: (Γ ⊢t1 : T1 ‖ T1 = Bool ; Γ ⊢t2 : T2 ‖ Γ ⊢t3 : T3 ‖ T2 ∨ T3 = T)
+
+16.3.3 Exercise [««]: What is the minimal type of if true then false else {}? Is
+
+[DISPLAY this what we want? | □]
+
+16.3.4 Exercise [«««]: Is it easy to extend the algorithms for calculating joins and meets to an imperative language with references, as described in §15-5? What about the treatment of references in §15.5, where we refine the invariant Ref
+
+[DISPLAY with covariant Source and contravariant Sink? | □]
+
+## SECTION 16.4 Algorithmic Typing and the Bottom Type
+
+If a minimal type Bot (§15.4) is added to the subtype relation, the subtyping and typing algorithms must be extended a little. We add one rule (the obvious one) to the algorithmic subtype relation
+
+[DISPLAY ⊢ Bot <: T ⏎ ▶]
+
+and two slightly trickier ones to the algorithmic typing relation:
+
+[RULE (TA-ProjBot)] premises: (Γ ⊢ t : T ‖ T = Bot ‖ Γ ⊢ t : T ; ▶ 1 ‖ 1 ‖ 1 ‖ ▶ 2 ‖ 2 ; ▶ 1 2)  conclusion: (Γ ⊢ t : R ‖ R = Bot ; ▶ 1 ‖ 1 ‖ 1 ; ▶ 1 ‖ i ; Γ ⊢ t .l : Bot)
+
+The subtyping rule is clear. The intuition behind the typing rules is that, in the declarative system, we can apply something of type Bot to an argument of absolutely any type (by using subsumption to promote the Bot to whatever function type we like), and assume that the result has any other type, and similarly for projection. 16.4.1 Exercise [«]: Suppose we also have conditionals in the language. Do we need
+
+[DISPLAY to add another algorithmic typing rule for if? | □]
+
+    The additions needed to support Bot in this language are not overly complicated. We will see in §28.8, though, that more serious complications arise when Bot is combined with bounded quantification.
+

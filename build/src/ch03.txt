@@ -1,0 +1,372 @@
+# CHAPTER 3: Untyped Arithmetic Expressions
+
+To talk rigorously about type systems and their properties, we need to start by dealing formally with some more basic aspects of programming languages. In particular, we need clear, precise, and mathematically tractable tools for expressing and reasoning about the syntax and semantics of programs.
+
+    This chapter and the next develop the required tools for a small language of numbers and booleans. This language is so trivial as to be almost beneath consideration, but it serves as a straightforward vehicle for the introduction of several fundamental concepts—abstract syntax, inductive definitions and proofs, evaluation, and the modeling of run-time errors. Chapters 5 through 7 elaborate the same story for a much more powerful language, the untyped lambda-calculus, where we must also deal with name binding and substitution. Looking further ahead, Chapter 8 commences the study of type systems proper, returning to the simple language of the present chapter and using it to introduce basic concepts of static typing. Chapter 9 extends these concepts to the lambda-calculus.
+
+## SECTION 3.1 Introduction
+
+The language used in this chapter contains just a handful of syntactic forms: the boolean constants true and false, conditional expressions, the numeric constant 0, the arithmetic operators succ (successor) and pred (predecessor), and a testing operation iszero that returns true when it is applied to 0 and false when it is applied to some other number. These forms can be summarized compactly by the following grammar.
+
+[DISPLAY t ::= | terms: ⏎ true | constant true ⏎ false | constant false ⏎ if t then t else t | conditional ⏎ 0 | constant zero ⏎ succ t | successor ⏎ pred t | predecessor ⏎ iszero t | zero test]
+
+The conventions used in this grammar (and throughout the book) are close to those of standard BNF (cf. Aho, Sethi, and Ullman, 1986). The first line (t ::=) declares that we are defining the set of terms, and that we are going to use the letter t to range over terms. Each line that follows gives one alternative syntactic form for terms. At every point where the symbol t appears, we may substitute any term. The italicized phrases on the right are just comments.
+
+    The symbol t in the right-hand sides of the rules of this grammar is called a metavariable. It is a variable in the sense that it is a place-holder for some particular term, and “meta” in the sense that it is not a variable of the object language—the simple programming language whose syntax we are currently describing—but rather of the metalanguage—the notation in which the description is given. (In fact, the present object language doesn’t even have variables; we’ll introduce them in Chapter 5.) The prefix meta- comes from meta-mathematics, the subfield of logic whose subject matter is the mathematical properties of systems for mathematical and logical reasoning (which includes programming languages). This field also gives us the term metatheory, meaning the collection of true statements that we can make about some particular logical system (or programming language)—and, by extension, the study of such statements. Thus, phrases like “metatheory of subtyping” in this book can be understood as, “the formal study of the properties of systems with subtyping.”
+
+    Throughout the book, we use the metavariable t, as well as nearby letters such as s, u, and r and variants such as t1 and s′, to stand for terms of whatever object language we are discussing at the moment; other letters will be introduced as we go along, standing for expressions drawn from other syntactic categories. A complete summary of metavariable conventions can be found in Appendix B.
+
+    For the moment, the words term and expression are used interchangeably. Starting in Chapter 8, when we begin discussing calculi with additional syntactic categories such as types, we will use expression for all sorts of syntactic phrases (including term expressions, type expressions, kind expressions, etc.), reserving term for the more specialized sense of phrases representing computations (i.e., phrases that can be substituted for the metavariable t).
+
+    A program in the present language is just a term built from the forms given by the grammar above. Here are some examples of programs, along with the results of evaluating them:
+
+[DISPLAY if false then 0 else 1; ⏎ ▶ 1 ⏎ iszero (pred (succ 0)); ⏎ ▶ true]
+
+Throughout the book, the symbol ▶ is used to display the results of evaluating examples. (For brevity, results will be elided when they are obvious or unimportant.) During typesetting, examples are automatically processed by the implementation corresponding to the formal system in under discussion (arith here); the displayed responses are the implementation’s actual output.
+
+    In examples, compound arguments to succ, pred, and iszero are enclosed in parentheses for readability. Parentheses are not mentioned in the grammar of terms, which defines only their abstract syntax. Of course, the presence or absence of parentheses makes little difference in the extremely simple language that we are dealing with at the moment: parentheses are usually used to resolve ambiguities in the grammar, but this grammar is does not have any ambiguities—each sequence of tokens can be parsed as a term in at most one way. We will return to the discussion of parentheses and abstract syntax in Chapter 5 (p. 52).
+
+    For brevity in examples, we use standard arabic numerals for numbers, which are represented formally as nested applications of succ to 0. For example, succ(succ(succ(0))) is written as 3.
+
+    The results of evaluation are terms of a particularly simple form: they will always be either boolean constants or numbers (nested applications of zero or more instances of succ to 0). Such terms are called values, and they will play a special role in our formalization of the evaluation order of terms.
+
+    Notice that the syntax of terms permits the formation of some dubiouslooking terms like succ true and if 0 then 0 else 0. We shall have more to say about such terms later—indeed, in a sense they are precisely what makes this tiny language interesting for our purposes, since they are examples of the sorts of nonsensical programs we will want a type system to exclude.
+
+## SECTION 3.2 Syntax
+
+There are several equivalent ways of defining the syntax of our language. We have already seen one in the grammar on page 24. This grammar is actually just a compact notation for the following inductive definition: 3.2.1 Definition [Terms, inductively]: The set of terms is the smallest set T such that 1. {true, false, 0} ⊆T ; 2. if t1 ∈T , then {succ t1, pred t1, iszero t1} ⊆T ;
+
+[DISPLAY 3. if t1 ∈T , t2 ∈T , and t3 ∈T , then if t1 then t2 else t3 ∈T . | □]
+
+    Since inductive definitions are ubiquitous in the study of programming languages, it is worth pausing for a moment to examine this one in detail. The first clause tells us three simple expressions that are in T . The second and third clauses give us rules by which we can judge that certain compound expressions are in T . Finally, the word “smallest” tells us that T has no elements besides the ones required by these three clauses.
+
+    Like the grammar on page 24, this definition says nothing about the use of parentheses to mark compound subterms. Formally, what’s really going on is that we are defining T as a set of trees, not as a set of strings. The use of parentheses in examples is just a way of clarifying the relation between the linearized form of terms that we write on the page and the real underlying tree form.
+
+    A different shorthand for the same inductive definition of terms employs the two-dimensional inference rule format commonly used in “natural deduction style” presentations of logical systems: 3.2.2 Definition [Terms, by inference rules]: The set of terms is defined by the following rules:
+
+[RULE ] premises: (true ∈T ‖ false ∈T ‖ 0 ∈T ; t1 ∈T ‖ t1 ∈T ‖ t1 ∈T ; succ t1 ∈T ‖ pred t1 ∈T ‖ iszero t1 ∈T ; t1 ∈T ‖ t2 ∈T ‖ t3 ∈T)  conclusion: (if t1 then t2 else t3 ∈T ‖ □)
+
+    The first three rules here restate the first clause of Definition 3.2.1; the next four capture clauses (2) and (3). Each rule is read, “If we have established the statements in the premise(s) listed above the line, then we may derive the conclusion below the line.” The fact that T is the smallest set satisfying these rules is often (as here) not stated explicitly.
+
+    Two points of terminology deserve mention. First, rules with no premises (like the first three above) are often called axioms. In this book, the term inference rule is used generically to include both axioms and “proper rules” with one or more premises. Axioms are usually written with no bar, since there is nothing to go above it. Second, to be completely pedantic, what we are calling “inference rules” are actually rule schemas, since their premises and conclusions may include metavariables. Formally, each schema represents the infinite set of concete rules that can be obtained by replacing each metavariable consistently by all phrases from the appropriate syntactic category—i.e., in the rules above, replacing each t by every possible term.
+
+    Finally, here is yet another definition of the same set of terms in a slightly different, more “concrete” style that gives an explicit procedure for generating the elements of T . 3.2.3 Definition [Terms, concretely]: For each natural number i, define a set Si as follows:
+
+    S0 = ∅
+
+[DISPLAY Si+1 | = | {true, false, 0} ⏎ ∪ | {succ t1, pred t1, iszero t1 | t1 ∈Si} ⏎ ∪ | {if t1 then t2 else t3 | t1, t2, t3 ∈Si}.]
+
+Finally, let
+
+[DISPLAY []
+
+    S = Si.
+
+[DISPLAY i]
+
+S0 is empty; S1 contains just the constants; S2 contains the constants plus the phrases that can be built with constants and just one succ, pred, iszero, or if; S3 contains these and all phrases that can be built using succ, pred, iszero, and if on phrases in S2; and so on. S collects together all the phrases that can be built in this way—i.e., all phrases built by some finite number of
+
+[DISPLAY arithmetic and conditional operators, beginning with just constants. | □ ⏎ 3.2.4 | Exercise [««]: How many elements does S3 have? | □]
+
+3.2.5 Exercise [««]: Show that the sets Si are cumulative—that is, that for each i
+
+[DISPLAY we have Si ⊆Si+1. | □]
+
+    The definitions we have seen characterize the same set of terms from different directions: Definitions 3.2.1 and 3.2.2 simply characterize the set as the smallest set satisfying certain “closure properties”; Definition 3.2.3 shows how to actually construct the set as the limit of a sequence.
+
+    To finish offthe discussion, let us verify that these two views actually define the same set. We’ll do the proof in quite a bit of detail, to show how all the pieces fit together.
+
+[3.2.6] Proposition: T = S. □ Proof: T was defined as the smallest set satisfying certain conditions. So it suffices to show (a) that S satisfies these conditions, and (b) that any set satisfying the conditions has S as a subset (i.e., that S is the smallest set satisfying the conditions).
+
+    For part (a), we must check that each of the three conditions in Definition 3.2.1 holds of S. First, since S1 = {true, false, 0}, it is clear that the
+
+[DISPLAY S]
+
+constants are in S. Second, if t1 ∈S, then (since S = i Si) there must be some i such that t1 ∈Si. But then, by the definition of Si+1, we must have succ t1 ∈ Si+1, hence succ t1 ∈S; similarly, we see that pred t1 ∈S and iszero t1 ∈ S. Third, if t1 ∈S, t2 ∈S, and t3 ∈S, then if t1 then t2 else t3 ∈S, by a similar argument.
+
+    For part (b), suppose that some set S′ satisfies the three conditions in Definition 3.2.1. We will argue, by complete induction on i, that every Si ⊆S′, from which it clearly follows that S ⊆S′.
+
+    Suppose that Sj ⊆S′ for all j < i; we must show that Si ⊆S′. Since the definition of Si has two clauses (for i = 0 and i > 0), there are two cases to consider. If i = 0, then Si = ∅; but ∅⊆S′ trivially. Otherwise, i = j + 1 for some j. Let t be some element of Sj+1. Since Sj+1 is defined as the union of three smaller sets, t must come from one of these sets; there are three possibilities to consider. (1) If t is a constant, then t ∈S′ by condition 1. (2) If t has the form succ t1, pred t1, or iszero t1, for some t1 ∈Sj, then, by the induction hypothesis, t1 ∈S′, and so, by condition (2), t ∈S′. (3) If t has the form if t1 then t2 else t3, for some t1, t2, t3 ∈Si, then again, by the induction hypothesis, t1, t2, and t3 are all in S′, and, by condition 3, so is t.
+
+    Thus, we have shown that each Si ⊆S′. By the definition of S as the union
+
+[DISPLAY of all the Si, this gives S ⊆S′, completing the argument. | □]
+
+    It is worth noting that this proof goes by complete induction on the natural numbers, not the more familiar “base case / induction case” form. For each i, we suppose that the desired predicate holds for all numbers strictly less than i and prove that it then holds for i as well. In essence, every step here is an induction step; the only thing that is special about the case where i = 0 is that the set of smaller values of i, for which we can invoke the induction hypothesis, happens to be empty. The same remark will apply to most induction proofs we will see throughout the book—particularly proofs by “structural induction.”
+
+## SECTION 3.3 Induction on Terms
+
+The explicit characterization of the set of terms T in Proposition 3.2.6 justifies an important principle for reasoning about its elements. If t ∈T , then one of three things must be true about t: (1) t is a constant, or (2) t has the form succ t1, pred t1, or iszero t1 for some smaller term t1, or (3) t has the form if t1 then t2 else t3 for some smaller terms t1, t2, and t3. We can put this observation to work in two ways: we can give inductive definitions of functions over the set of terms, and we can give inductive proofs of properties of terms. For example, here is a simple inductive definition of a function mapping each term t to the set of constants used in t. 3.3.1 Definition: The set of constants appearing in a term t, written Consts(t), is defined as follows:
+
+[DISPLAY Consts(true) | = | {true} ⏎ Consts(false) | = | {false} ⏎ Consts(0) | = | {0} ⏎ Consts(succ t1) | = | Consts(t1) ⏎ Consts(pred t1) | = | Consts(t1) ⏎ Consts(iszero t1) | = | Consts(t1)]
+
+Consts(if t1 then t2 else t3) = Consts(t1) ∪ Consts(t2) ∪ Consts(t3) □
+
+    Another property of terms that can be calculated by an inductive definition is their size. 3.3.2 Definition: The size of a term t, written size(t), is defined as follows:
+
+[DISPLAY size(true) | = | 1 ⏎ size(false) | = | 1 ⏎ size(0) | = | 1 ⏎ size(succ t1) | = | size(t1) + 1 ⏎ size(pred t1) | = | size(t1) + 1 ⏎ size(iszero t1) | = | size(t1) + 1]
+
+size(if t1 then t2 else t3) = size(t1) + size(t2) + size(t3) + 1 That is, the size of t is the number of nodes in its abstract syntax tree. Similarly, the depth of a term t, written depth(t), is defined as follows:
+
+[DISPLAY depth(true) | = | 1 ⏎ depth(false) | = | 1 ⏎ depth(0) | = | 1 ⏎ depth(succ t1) | = | depth(t1) + 1 ⏎ depth(pred t1) | = | depth(t1) + 1 ⏎ depth(iszero t1) | = | depth(t1) + 1]
+
+depth(if t1 then t2 else t3) = max(depth(t1), depth(t2), depth(t3)) + 1 Equivalently, depth(t) is the smallest i such that t ∈Si according to Defini-
+
+[DISPLAY tion 3.2.3. | □]
+
+    Here is an inductive proof of a simple fact relating the number of constants in a term to its size. (The property in itself is entirely obvious, of course. What’s interesting is the form of the inductive proof, which we’ll see repeated many times as we go along.) 3.3.3 Lemma: The number of distinct constants in a term t is no greater than the
+
+[DISPLAY size of t (i.e., |Consts(t)| ≤ size(t)). | □]
+
+Proof: By induction on the depth of t. Assuming the desired property for all terms smaller than t, we must prove it for t itself. There are three cases to consider: Case: t is a constant Immediate: |Consts(t)| = |{t}| = 1 = size(t). Case: t = succ t1, pred t1, or iszero t1 By the induction hypothesis, |Consts(t1)| ≤ size(t1). We now calculate as follows: |Consts(t)| = |Consts(t1)| ≤ size(t1) < size(t). Case: t = if t1 then t2 else t3 By the induction hypothesis, |Consts(t1)| ≤ size(t1), |Consts(t2)| ≤ size(t2), and |Consts(t3)| ≤ size(t3). We now calculate as follows:
+
+    |Consts(t)| = |Consts(t1) ∪ Consts(t2) ∪ Consts(t3)|
+
+[DISPLAY ≤ | |Consts(t1)| + |Consts(t2)| + |Consts(t3)| ⏎ ≤ | size(t1) + size(t2) + size(t3) ⏎ < | size(t). | □]
+
+    The form of this proof can be clarified by restating it as a general reasoning principle. For good measure, we include two similar principles that are often used in proofs about terms. 3.3.4 Theorem [Principles of induction on terms]: Suppose P is a predicate on terms.
+
+    Induction on depth:
+
+[DISPLAY If, for each term s, ⏎ given P(r) for all r such that depth(r) < depth(s) ⏎ we can show P(s), ⏎ then P(s) holds for all s.]
+
+    Induction on size:
+
+[DISPLAY If, for each term s, ⏎ given P(r) for all r such that size(r) < size(s) ⏎ we can show P(s), ⏎ then P(s) holds for all s.]
+
+    Structural induction:
+
+[DISPLAY If, for each term s, ⏎ given P(r) for all immediate subterms r of s ⏎ we can show P(s), ⏎ then P(s) holds for all s. | □ ⏎ Proof: Exercise (««). | □]
+
+    Induction on depth or size of terms is analogous to complete induction on natural numbers (2.4.2). Ordinary structural induction corresponds to the ordinary natural number induction principle (2.4.1) where the induction step requires that P(n + 1) be established from just the assumption P(n).
+
+    Like the different styles of natural-number induction, the choice of one term induction principle over another is determined by which one leads to a simpler structure for the proof at hand—formally, they are inter-derivable. For simple proofs, it generally makes little difference whether we argue by induction on size, depth, or structure. As a matter of style, it is common practice to use structural induction wherever possible, since it works on terms directly, avoiding the detour via numbers.
+
+    Most proofs by induction on terms have a similar structure. At each step of the induction, we are given a term t for which we are to show some property P, assuming that P holds for all subterms (or all smaller terms). We do this by separately considering each of the possible forms that t could have (true, false, conditional, 0, etc.), arguing in each case that P must hold for any t of this form. Since the only parts of this structure that vary from one inductive proof to another are the details of the arguments for the individual cases, it is common practice to elide the unvarying parts and write the proof as follows.
+
+    Proof: By induction on t.
+
+    Case: t = true
+
+    . . . show P(true) . . .
+
+    Case: t = false
+
+    . . . show P(false) . . .
+
+    Case: t = if t1 then t2 else t3
+
+    . . . show P(if t1 then t2 else t3), using P(t1), P(t2), and P(t3) . . .
+
+[DISPLAY (And similarly for the other syntactic forms.) | □]
+
+    For many inductive arguments (including the proof of 3.3.3), it is not really worth writing even this much detail: in the base cases (for terms t with no subterms) P(t) is immediate, while in the inductive cases P(t) is obtained by applying the induction hypothesis to the subterms of t and combining the results in some completely obvious way. It is actually easier for the reader simply to regenerate the proof on the fly (by examining the grammar while keeping the induction hypothesis in mind) than to check a written-out argument. In such cases, simply writing “by induction on t” constitutes a perfectly acceptable proof.
+
+## SECTION 3.4 Semantic Styles
+
+Having formulated the syntax of our language rigorously, we next need a similarly precise definition of how terms are evaluated—i.e., the semantics of the language. There are three basic approaches to formalizing semantics: 1. Operational semantics specifies the behavior of a programming language
+
+    by defining a simple abstract machine for it. This machine is “abstract” in
+
+    the sense that it uses the terms of the language as its machine code, rather
+
+    than some low-level microprocessor instruction set. For simple languages,
+
+    a state of the machine is just a term, and the machine’s behavior is defined
+
+    by a transition function that, for each state, either gives the next state
+
+    by performing a step of simplification on the term or declares that the
+
+    machine has halted. The meaning of a term t can be taken to be the final
+
+    state that the machine reaches when started with t as its initial state. It is sometimes useful to give two or more different operational semantics for a single language—some more abstract, with machine states that look similar to the terms that the programmer writes, others closer to the structures manipulated by an actual interpreter or compiler for the language. Proving that the behaviors of these different machines correspond in some suitable sense when executing the same program amounts to proving the correctness of an implementation of the language. 2. Denotational semantics takes a more abstract view of meaning: instead of just a sequence of machine states, the meaning of a term is taken to be some mathematical object, such as a number or a function. Giving denotational semantics for a language consists of finding a collection of semantic domains and then defining an interpretation function mapping terms into elements of these domains. The search for appropriate semantic domains for modeling various language features has given rise to a rich and elegant research area known as domain theory. One major advantage of denotational semantics is that it abstracts from the gritty details of evaluation and highlights the essential concepts of the language. Also, the properties of the chosen collection of semantic domains can be used to derive powerful laws for reasoning about program behaviors—laws for proving that two programs have exactly the same behavior, for example, or that a program’s behavior satisfies some specification. Finally, from the properties of the chosen collection of semantic domains, it is often immediately evident that various (desirable or undesirable) things are impossible in a language. 3. Axiomatic semantics takes a more direct approach to these laws: instead of first defining the behaviors of programs (by giving some operational or denotational semantics) and then deriving laws from this definition, axiomatic methods take the laws themselves as the definition of the language. The meaning of a term is just what can be proved about it. The beauty of axiomatic methods is that they focus attention on the process of reasoning about programs. It is this line of thought that has given computer science such powerful ideas as invariants. During the ’60s and ’70s, operational semantics was generally regarded as inferior to the other two styles—useful for quick and dirty definitions of language features, but inelegant and mathematically weak. But in the ’80s, the more abstract methods began to encounter increasingly thorny technical problems, and the simplicity and flexibility of operational methods came
+
+[FIGURE Figure 3-1: Booleans (B)  (image: assets/fig/fig_p056_0.png)]
+
+[B(untyped)] to seem more and more attractive by comparison—especially in the light of new developments in the area by a number of researchers, beginning with Plotkin’s Structural Operational Semantics (1981), Kahn’s Natural Semantics (1987), and Milner’s work on CCS (1980; 1989; 1999), which introduced more elegant formalisms and showed how many of the powerful mathematical techniques developed in the context of denotational semantics could be transferred to an operational setting. Operational semantics has become an energetic research area in its own right and is often the method of choice for defining programming languages and studying their properties. It is used exclusively in this book.
+
+## SECTION 3.5 Evaluation
+
+Leaving numbers aside for the moment, let us begin with the operational semantics of just boolean expressions. Figure 3-1 summarizes the definition. We now examine its parts in detail.
+
+    The left-hand column of Figure 3-1 is a grammar defining two sets of expressions. The first is just a repetition (for convenience) of the syntax of terms. The second defines a subset of terms, called values, that are possible final results of evaluation. Here, the values are just the constants true and false. The metavariable v is used throughout the book to stand for values.
+
+    The right-hand column defines an evaluation relation on terms, written t→ t′ and pronounced “t evaluates to t′ in one step.” The intuition is that, if t is the state of the abstract machine at a given moment, then the machine can make a step of computation and change its state to t′. This relation is defined by three inference rules (or, if you prefer, two axioms and a rule, since the first two have no premises).
+
+    The first rule, E-IfTrue, says that, if the term being evaluated is a conditional whose guard is literally the constant true, then the machine can throw away the conditional expression and leave the then part, t2, as the new state of the machine (i.e., the next term to be evaluated). Similarly, E-IfFalse says that a conditional whose guard is literally false evaluates in one step to its else branch, t3. The E- in the names of these rules is a reminder that they are part of the evaluation relation; rules for other relations will have different prefixes.
+
+    The third evaluation rule, E-If, is more interesting. It says that, if the guard t1 evaluates to t′1, then the whole conditional if t1 then t2 else t3 evaluates to if t′1 then t2 else t3. In terms of abstract machines, a machine in state if t1 then t2 else t3 can take a step to state if t′1 then t2 else t3 if another machine whose state is just t1 can take a step to state t′1.
+
+    What these rules do not say is just as important as what they do say. The constants true and false do not evaluate to anything, since they do not appear as the left-hand sides of any of the rules. Moreover, there is no rule allowing the evaluation of a then- or else-subexpression of an if before evaluating the if itself: for example, the term
+
+[DISPLAY if true then (if false then false else false) else true]
+
+does not evaluate to if true then false else true. Our only choice is to evaluate the outer conditional first, using E-If. This interplay between the rules determines a particular evaluation strategy for conditionals, corresponding to the familiar order of evaluation in common programming languages: to evaluate a conditional, we must first evaluate its guard; if the guard is itself a conditional, we must first evaluate its guard; and so on. The E-IfTrue and E-IfFalse rules tell us what to do when we reach the end of this process and find ourselves with a conditional whose guard is already fully evaluated. In a sense, E-IfTrue and E-IfFalse do the real work of evaluation, while E-If helps determine where the work is to be done. The different character of the rules is sometimes emphasized by referring to E-IfTrue and E-IfFalse as computation rules and E-If as a congruence rule.
+
+    To be a bit more precise about these intuitions, we can define the evaluation relation formally as follows. 3.5.1 Definition: An instance of an inference rule is obtained by consistently replacing each metavariable by the same term in the rule’s conclusion and all
+
+[DISPLAY its premises (if any). | □]
+
+For example,
+
+    if true then true else (if false then false else false)→ true is an instance of E-IfTrue, where both occurrences of t2 have been replaced by true and t3 has been replaced by if false then false else false. 3.5.2 Definition: A rule is satisfied by a relation if, for each instance of the rule,
+
+[DISPLAY either the conclusion is in the relation or one of the premises is not. | □]
+
+3.5.3 Definition: The one-step evaluation relation→ is the smallest binary relation on terms satisfying the three rules in Figure 3-1. When the pair (t, t′) is in the evaluation relation, we say that “the evaluation statement (or judgment)
+
+[DISPLAY t→ t′ is derivable.” | □]
+
+    The force of the word “smallest” here is that a statement t→ t′ is derivable iffit is justified by the rules: either it is an instance of one of the axioms E-IfTrue and E-IfFalse, or else it is the conclusion of an instance of rule E-If whose premise is derivable. The derivability of a given statement can be justified by exhibiting a derivation tree whose leaves are labeled with instances of E-IfTrue or E-IfFalse and whose internal nodes are labeled with instances of E-If. For example, if we abbreviate
+
+[DISPLAY def]
+
+    s = if true then false else false
+
+[DISPLAY def]
+
+    t = if s then true else true
+
+[DISPLAY def]
+
+    u = if false then true else true to avoid running offthe edge of the page, then the derivability of the statement
+
+    if t then false else false→ if u then false else false is witnessed by the following derivation tree:
+
+[RULE ] premises: (E-IfTrue ; s→ false ; E-If ; t→ u ; E-If)  conclusion: (if t then false else false→ if u then false else false)
+
+Calling this structure a tree may seem a bit strange, since it doesn’t contain any branches. Indeed, the derivation trees witnessing evaluation statements will always have this slender form: since no evaluation rule has more than one premise, there is no way to construct a branching derivation tree. The terminology will make more sense when we consider derivations for other inductively defined relations, such as typing, where some of the rules do have multiple premises.
+
+    The fact that an evaluation statement t→ t′ is derivable iffthere is a derivation tree with t→ t′ as the label at its root is often useful when reasoning about properties of the evaluation relation. In particular, it leads directly to a proof technique called induction on derivations. The proof of the following theorem illustrates this technique. 3.5.4 Theorem [Determinacy of one-step evaluation]: If t→ t′ and t→ t′′,
+
+[DISPLAY then t′ = t′′. | □]
+
+Proof: By induction on a derivation of t→ t′. At each step of the induction, we assume the desired result for all smaller derivations, and proceed by a case analysis of the evaluation rule used at the root of the derivation. (Notice that the induction here is not on the length of an evaluation sequence: we are looking just at a single step of evaluation. We could just as well say that we are performing induction on the structure of t, since the structure of an “evaluation derivation” directly follows the structure of the term being reduced. Alternatively, we could just as well perform the induction on the derivation of t→ t′′ instead.)
+
+    If the last rule used in the derivation of t→ t′ is E-IfTrue, then we know that t has the form if t1 then t2 else t3, where t1 = true. But now it is obvious that the last rule in the derivation of t→ t′′ cannot be E-IfFalse, since we cannot have both t1 = true and t1 = false. Moreover, the last rule in the second derivation cannot be E-If either, since the premise of this rule demands that t1 → t′1 for some t′1, but we have already observed that true does not evaluate to anything. So the last rule in the second derivation can only be E-IfTrue, and it immediately follows that t′ = t′′.
+
+    Similarly, if the last rule used in the derivation of t→ t′ is E-IfFalse, then the last rule in the derivation of t→ t′′ must be the same and the result is immediate.
+
+    Finally, if the last rule used in the derivation of t→ t′ is E-If, then the form of this rule tells us that t has the form if t1 then t2 else t3, where t1 → t′1 for some t′1. By the same reasoning as above, the last rule in the derivation of t→ t′′ can only be E-If, which tells us that t has the form if t1 then t2 else t3 (which we already know) and that t1 → t′′1 for some t′′1 . But now the induction hypothesis applies (since the derivations of t1 → t′1 and t1 → t′′1 are subderivations of the original derivations of t→ t′ and t→ t′′), yielding t′1 = t′′1 . This tells us that t′ = if t′1 then t2 else t3 =
+
+[DISPLAY if t′′1 then t2 else t3 = t′′, as required. | □]
+
+3.5.5 Exercise [«]: Spell out the induction principle used in the preceding proof,
+
+[DISPLAY in the style of Theorem 3.3.4. | □]
+
+    Our one-step evaluation relation shows how an abstract machine moves from one state to the next while evaluating a given term. But as programmers we are just as interested in the final results of evaluation—i.e., in states from which the machine cannot take a step. 3.5.6 Definition: A term t is in normal form if no evaluation rule applies to it— i.e., if there is no t′ such that t→ t′. (We sometimes say “t is a normal form”
+
+[DISPLAY as shorthand for “t is a term in normal form.”) | □]
+
+    We have already observed that true and false are normal forms in the present system (since all the evaluation rules have left-hand sides whose outermost constructor is an if, there is obviously no way to instantiate any of the rules so that its left-hand side becomes true or false). We can rephrase this observation in more general terms as a fact about values:
+
+[DISPLAY 3.5.7 | Theorem: Every value is in normal form. | □]
+
+    When we enrich the system with arithmetic expressions (and, in later chapters, other constructs), we will always arrange that Theorem 3.5.7 remains valid: being in normal form is part of what it is to be a value (i.e., a fully evaluated result), and any language definition in which this is not the case is simply broken.
+
+    In the present system, the converse of Theorem 3.5.7 is also true: every normal form is a value. This will not be the case in general; in fact, normal forms that are not values play a critical role in our analysis of run-time errors, as we shall see when we get to arithmetic expressions later in this section.
+
+[DISPLAY 3.5.8 | Theorem: If t is in normal form, then t is a value. | □]
+
+Proof: Suppose that t is not a value. It is easy to show, by structural induction on t, that it is not a normal form.
+
+    Since t is not a value, it must have the form if t1 then t2 else t3 for some t1, t2, and t3. Consider the possible forms of t1.
+
+    If t1 = true, then clearly t is not a normal form, since it matches the left-hand side of E-IfTrue. Similarly if t1 = false.
+
+    If t1 is neither true nor false, then it is not a value. The induction hypothesis then applies, telling us that t1 is not a normal form—that is, that there is some t′1 such that t1 → t′1. But this means we can use E-If to derive
+
+[DISPLAY t→ if t′1 then t2 else t3, so t is not a normal form either. | □]
+
+    It is sometimes convenient to be able to view many steps of evaluation as one big state transition. We do this by defining a multi-step evaluation relation that relates a term to all of the terms that can be derived from it by zero or more single steps of evaluation. 3.5.9 Definition: The multi-step evaluation relation→∗ is the reflexive, transitive closure of one-step evaluation. That is, it is the smallest relation such that (1) if t→ t′ then t→∗ t′, (2) t→∗ t for all t, and (3) if t→∗ t′ and t′ →∗ t′′,
+
+[DISPLAY then t→∗ t′′. | □ ⏎ 3.5.10 | Exercise [«]: Rephrase Definition 3.5.9 as a set of inference rules. | □]
+
+    Having an explicit notation for multi-step evaluation makes it easy to state facts like the following: 3.5.11 Theorem [Uniqueness of normal forms]: If t→∗ u and t→∗ u′, where u
+
+[DISPLAY and u′ are both normal forms, then u = u′. | □]
+
+Proof: Corollary of the determinacy of single-step evaluation (3.5.4). □
+
+    The last property of evaluation that we consider before turning our attention to arithmetic expressions is the fact that every term can be evaluated to a value. Clearly, this is another property that need not hold in richer languages with features like recursive function definitions. Even in situations where it does hold, its proof is generally much more subtle than the one we are about to see. In Chapter 12 we will return to this point, showing how a type system can be used as the backbone of a termination proof for certain languages.
+
+    Most termination proofs in computer science have the same basic form: First, we choose some well-founded set S and give a function f mapping “machine states” (here, terms) into S. Next, we show that, whenever a machine state t can take a step to another state t′, we have f(t′) < f(t). We now observe that an infinite sequence of evaluation steps beginning from t can be mapped, via f, into an infinite decreasing chain of elements of S. Since S is well founded, there can be no such infinite decreasing chain, and hence no infinite evaluation sequence. The function f is often called a termination measure for the evaluation relation. 3.5.12 Theorem [Termination of Evaluation]: For every term t there is some
+
+[DISPLAY normal form t′ such that t→∗ t′. | □]
+
+Proof: Just observe that each evaluation step reduces the size of the term and that size is a termination measure because the usual order on the natural
+
+[DISPLAY numbers is well founded. | □]
+
+[3.5.13] Exercise [Recommended, ««]: 1. Suppose we add a new rule
+
+[DISPLAY if true then t2 else t3 → t3]
+
+    to the ones in Figure 3-1. Which of the above theorems (3.5.4, 3.5.7, 3.5.8,
+
+    3.5.11, and 3.5.12) remain valid? 2. Suppose instead that we add this rule:
+
+[RULE (E-Funny2)] premises: (t2 → t′2 ; if t then t else t ‖ → if t then t′ else t)  conclusion: (1 ‖ 2 ‖ 3 ‖ 1 ‖ 2 ‖ 3)
+
+    Now which of the above theorems remain valid? Do any of the proofs need
+
+[DISPLAY to change? | □]
+
+    Our next job is to extend the definition of evaluation to arithmetic expressions. Figure 3-2 summarizes the new parts of the definition. (The notation in the upper-right corner of 3-2 reminds us to regard this figure as an extension of 3-1, not a free-standing language in its own right.)
+
+    Again, the definition of terms is just a repetition of the syntax we saw in §3.1. The definition of values is a little more interesting, since it requires introducing a new syntactic category of numeric values. The intuition is that the final result of evaluating an arithmetic expression can be a number, where a number is either 0 or the successor of a number (but not the successor of an arbitrary value: we will want to say that succ(true) is an error, not a value).
+
+    The evaluation rules in the right-hand column of Figure 3-2 follow the same pattern as we saw in Figure 3-1. There are four computation rules (E-PredZero, E-PredSucc, E-IszeroZero, and E-IszeroSucc) showing how the operators pred and iszero behave when applied to numbers, and three congruence rules (E-Succ, E-Pred, and E-Iszero) that direct evaluation into the “first” subterm of a compound term.
+
+    Strictly speaking, we should now repeat Definition 3.5.3 (“the one-step evaluation relation on arithmetic expressions is the smallest relation satisfying all instances of the rules in Figures 3-1 and 3-2. . .”). To avoid wasting space on this kind of boilerplate, it is common practice to take the inference rules as constituting the definition of the relation all by themselves, leaving “the smallest relation containing all instances. . .” as understood.
+
+    The syntactic category of numeric values (nv) plays an important role in these rules. In E-PredSucc, for example, the fact that the left-hand side is pred (succ nv1) (rather than pred (succ t1), for example) means that this rule cannot be used to evaluate pred (succ (pred 0)) to pred 0, since this
+
+[BN(untyped)] Extends B (3-1)
+
+[FIGURE Figure 3-2: Arithmetic expressions (NB)  (image: assets/fig/fig_p063_0.png)]
+
+would require instantiating the metavariable nv1 with pred 0, which is not a numeric value. Instead, the unique next step in the evaluation of the term pred (succ (pred 0)) has the following derivation tree:
+
+[RULE ] premises: (E-PredZero ; pred 0→ 0 ; E-Succ ; succ (pred 0)→ succ 0 ; E-Pred)  conclusion: (pred (succ (pred 0))→ pred (succ 0))
+
+3.5.14 Exercise [««]: Show that Theorem 3.5.4 is also valid for the evaluation rela-
+
+[DISPLAY tion on arithmetic expressions: if t→ t′ and t→ t′′, then t′ = t′′. | □]
+
+    Formalizing the operational semantics of a language forces us to specify the behavior of all terms, including, in the case at hand, terms like pred 0 and succ false. Under the rules in Figure 3-2, the predecessor of 0 is defined to be 0. The successor of false, on the other hand, is not defined to evaluate to anything (i.e., it is a normal form). We call such terms stuck. 3.5.15 Definition: A closed term is stuck if it is in normal form but not a value. □
+
+    “Stuckness” gives us a simple notion of run-time error for our simple machine. Intuitively, it characterizes the situations where the operational semantics does not know what to do because the program has reached a “meaningless state.” In a more concrete implementation of the language, these states might correspond to machine failures of various kinds: segmentation faults, execution of illegal instructions, etc. Here, we collapse all these kinds of bad behavior into the single concept of “stuck state.” 3.5.16 Exercise [Recommended, «««]: A different way of formalizing meaningless states of the abstract machine is to introduce a new term called wrong and augment the operational semantics with rules that explicitly generate wrong in all the situations where the present semantics gets stuck. To do this in detail, we introduce two new syntactic categories
+
+[DISPLAY badnat ::= | non-numeric normal forms: ⏎ wrong | run-time error ⏎ true | constant true ⏎ false | constant false ⏎ badbool ::= | non-boolean normal forms: ⏎ wrong | run-time error ⏎ nv | numeric value]
+
+and we augment the evaluation relation with the following rules:
+
+[DISPLAY if badbool then t1 else t2 → wrong ⏎ succ badnat→ wrong ⏎ pred badnat→ wrong ⏎ iszero badnat→ wrong | (E-IsZero-Wrong)]
+
+Show that these two treatments of run-time errors agree by (1) finding a precise way of stating the intuition that “the two treatments agree,” and (2) proving it. As is often the case when proving things about programming languages, the tricky part here is formulating a precise statement to be proved—
+
+[DISPLAY the proof itself should be straightforward. | □]
+
+3.5.17 Exercise [Recommended, «««]: Two styles of operational semantics are in common use. The one used in this book is called the small-step style, because the definition of the evaluation relation shows how individual steps of computation are used to rewrite a term, bit by bit, until it eventually becomes a value. On top of this, we define a multi-step evaluation relation that allows us to talk about terms evaluating (in many steps) to values. An alternative style, called big-step semantics (or sometimes natural semantics), directly formulates the notion of “this term evaluates to that final value,” written t ⇓ v. The big-step evaluation rules for our language of boolean and arithmetic expressions look like this:
+
+[RULE (B-IszeroSucc)] premises: (v ⇓ v ; t1 ⇓ true ‖ t2 ⇓ v2)  conclusion: (if t1 then t2 else t3 ⇓ v2 ; t1 ⇓ false ‖ t3 ⇓ v3 ; if t1 then t2 else t3 ⇓ v3 ; t1 ⇓ nv1 ; succ t1 ⇓ succ nv1 ; t1 ⇓ 0 ; pred t1 ⇓ 0 ; t1 ⇓ succ nv1 ; pred t1 ⇓ nv1 ; t1 ⇓ 0 ; iszero t1 ⇓ true ; t1 ⇓ succ nv1 ; iszero t1 ⇓ false)
+
+Show that the small-step and big-step semantics for this language coincide,
+
+[DISPLAY i.e. t→∗ v iff t ⇓ v. | □]
+
+3.5.18 Exercise [«« 3]: Suppose we want to change the evaluation strategy of our language so that the then and else branches of an if expression are evaluated (in that order) before the guard is evaluated. Show how the evaluation
+
+[DISPLAY rules need to change to achieve this effect. | □]
+
+## SECTION 3.6 Notes
+
+The ideas of abstract and concrete syntax, parsing, etc., are explained in dozens of textbooks on compilers. Inductive definitions, systems of inference rules, and proofs by induction are covered in more detail by Winskel (1993) and Hennessy (1990). The style of operational semantics that we are using here goes back to a technical report by Plotkin (1981). The big-step style (Exercise 3.5.17) was developed by Kahn (1987). See Astesiano (1991) and Hennessy (1990) for
+
+[] more detailed developments. Structural induction was introduced to computer science by Burstall (1969).
+
+[DISPLAY Q: Why bother doing proofs about programming languages? They are almost ⏎ always boring if the definitions are right. ⏎ A: The definitions are almost always wrong. | —Anonymous]
+

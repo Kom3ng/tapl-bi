@@ -1,0 +1,124 @@
+# CHAPTER 6: Nameless Representation of Terms
+
+In the previous chapter, we worked with terms “up to renaming of bound variables,” introducing a general convention that bound variables can be renamed, at any moment, to enable substitution or because a new name is more convenient for some other reason. In effect, the “spelling” of a bound variable name is whatever we want it to be. This convention works well for discussing basic concepts and for presenting proofs cleanly, but for building an implementation we need to choose a single representation for each term; in particular, we must decide how occurrences of variables are to be represented.
+
+[] There is more than one way to do this: 1. We can represent variables symbolically, as we have done so far, but replace the convention about implicit renaming of bound variables with an operation that explicitly replaces bound variables with “fresh” names during substitution as necessary to avoid capture. 2. We can represent variables symbolically, but introduce a general condition that the names of all bound variables must all be different from each other and from any free variables we may use. This convention (sometimes called the Barendregt convention) is more stringent than ours, since it does not allow renaming “on the fly” at arbitrary moments. However, it is not stable under substitution (or beta-reduction): since substitution involves copying the term being substituted, it is easy to construct examples where the result of substitution is a term in which some λ-abstractions have the same bound variable name. This implies that each evaluation step involving substitution must be followed by a step of renaming to restore the invariant. 3. We can devise some “canonical” representation of variables and terms that does not require renaming. 4. We can avoid substitution altogether by introducing mechanisms such as
+
+    explicit substitutions (Abadi, Cardelli, Curien, and Lévy, 1991a). 5. We can avoid variables altogether by working in a language based directly
+
+    on combinators, such as combinatory logic (Curry and Feys, 1958; Baren-
+
+    dregt, 1984)—a variant of the lambda-calculus based on combinators in-
+
+    stead of procedural abstraction—or Backus’ functional language FP (1978). Each scheme has its proponents, and choosing between them is somewhat a matter of taste (in serious compiler implementations, there are also performance considerations, but these do not concern us here). We choose the third, which, in our experience, scales better when we come to some of the more complex implementations later in the book. The main reason for this is that it tends to fail catastrophically rather than subtly when it is implemented wrong, allowing mistakes to be detected and corrected sooner rather than later. Bugs in implementations using named variables, by contrast, have been known to manifest months or years after they are introduced. Our formulation uses a well-known technique due to Nicolas de Bruijn (1972).
+
+## SECTION 6.1 Terms and Contexts
+
+De Bruijn’s idea was that we can represent terms more straightforwardly—if less readably—by making variable occurrences point directly to their binders, rather than referring to them by name. This can be accomplished by replacing named variables by natural numbers, where the number k stands for “the variable bound by the k’th enclosing λ.” For example, the ordinary term λx.x corresponds to the nameless term λ.0, while λx.λy. x (y x) corresponds to λ.λ. 1 (0 1). Nameless terms are also sometimes called de Bruijn terms, and the numeric variables in them are called de Bruijn indices. Compiler writers use the term “static distances” for the same concept. 6.1.1 Exercise [«]: For each of the following combinators
+
+[DISPLAY c0 = λs. λz. z; ⏎ c2 = λs. λz. s (s z); ⏎ plus = λm. λn. λs. λz. m s (n z s); ⏎ fix = λf. (λx. f (λy. (x x) y)) (λx. f (λy. (x x) y)); ⏎ foo = (λx. (λx. x)) (λx. x); ⏎ write down the corresponding nameless term. | □]
+
+    Formally, we define the syntax of nameless terms almost exactly like the syntax of ordinary terms (5.3.1). The only difference is that we need to keep careful track of how many free variables each term may contain. That is, we distinguish the sets of terms with no free variables (called the 0-terms), terms with at most one free variable (1-terms), and so on. 6.1.2 Definition [Terms]: Let T be the smallest family of sets {T0, T1, T2, . . .} such that 1. k ∈Tn whenever 0 ≤ k < n; 2. if t1 ∈Tn and n > 0, then λ.t1 ∈Tn−1; 3. if t1 ∈Tn and t2 ∈Tn, then (t1 t2) ∈Tn. (Note that this is a standard inductive definition, except that what we are defining is a family of sets indexed by numbers, rather than a single set.) The
+
+[DISPLAY elements of each Tn are called n-terms. | □]
+
+    The elements of Tn are terms with at most n free variables, numbered between 0 and n − 1: a given element of Tn need not have free variables with all these numbers, or indeed any free variables at all. When t is closed, for example, it will be an element of Tn for every n.
+
+    Note that each (closed) ordinary term has just one de Bruijn representation, and that two ordinary terms are equivalent modulo renaming of bound variables iffthey have the same de Bruijn representation.
+
+    To deal with terms containing free variables, we need the idea of a naming context. For example, suppose we want to represent λx. y x as a nameless term. We know what to do with x, but we cannot see the binder for y, so it is not clear how “far away” it might be and we do not know what number to assign to it. The solution is to choose, once and for all, an assignment (called a naming context) of de Bruijn indices to free variables, and use this assignment consistently when we need to choose numbers for free variables. For example, suppose that we choose to work under the following naming context:
+
+[DISPLAY Γ | = | x , 4 ⏎ y , 3 ⏎ z , 2 ⏎ a , 1 ⏎ b , 0]
+
+Then x (y z) would be represented as 4 (3 2), while λw. y w would be represented as λ. 4 0 and λw.λa.x as λ.λ.6.
+
+    Since the order in which the variables appear in Γ determines their numerical indices, we can write it compactly as a sequence. 6.1.3 Definition: Suppose x0 through xn are variable names from V . The naming context Γ = xn, xn−1, . . . x1, x0 assigns to each xi the de Bruijn index i. Note that the rightmost variable in the sequence is given the index 0; this matches the way we count λ binders—from right to left—when converting a named term to nameless form. We write dom(Γ) for the set {xn, . . . , x0} of variable
+
+[DISPLAY names mentioned in Γ. | □]
+
+6.1.4 Exercise [««« 3]: Give an alternative construction of the sets of n-terms in the style of Definition 3.2.3, and show (as we did in Proposition 3.2.6) that it
+
+[DISPLAY is equivalent to the one above. | □]
+
+[6.1.5] Exercise [Recommended, «««]: 1. Define a function removenamesΓ (t) that takes a naming context Γ and
+
+    an ordinary term t (with FV(t) ⊆ dom(Γ)) and yields the corresponding
+
+    nameless term. 2. Define a function restorenamesΓ (t) that takes a nameless term t and a
+
+    naming context Γ and produces an ordinary term. (To do this, you will
+
+    need to “make up” names for the variables bound by abstractions in t.
+
+    You may assume that the names in Γ are pairwise distinct and that the set
+
+    V of variable names is ordered, so that it makes sense to say “choose the
+
+    first variable name that is not already in dom(Γ).”) This pair of functions should have the property that
+
+    removenamesΓ (restorenamesΓ(t)) = t for any nameless term t, and similarly
+
+    restorenamesΓ(removenamesΓ(t)) = t,
+
+[DISPLAY up to renaming of bound variables, for any ordinary term t. | □]
+
+    Strictly speaking, it does not make sense to speak of “some t ∈T ”—we always need to specify how many free variables t might have. In practice, though, we will usually have some fixed naming context Γ in mind; we will then abuse the notation slightly and write t ∈T to mean t ∈Tn, where n is the length of Γ.
+
+## SECTION 6.2 Shifting and Substitution
+
+Our next job is defining a substitution operation ([k , s]t) on nameless terms. To to this, we need one auxiliary operation, called “shifting,” which renumbers the indices of the free variables in a term.
+
+    When a substitution goes under a λ-abstraction, as in [1 , s](λ.2) (i.e., [x , s](λy.x), assuming that 1 is the index of x in the outer context), the context in which the substitution is taking place becomes one variable longer than the original; we need to increment the indices of the free variables in s so that they keep referring to the same names in the new context as they did before. But we need to do this carefully: we can’t just shift every variable index in s up by one, because this could also shift bound variables within s. For example, if s = 2 (λ.0) (i.e., s = z (λw.w), assuming 2 is the index of z in the outer context), we need to shift the 2 but not the 0. The shifting function below takes a “cutoff” parameter c that controls which variables should be shifted. It starts offat 0 (meaning all variables should be shifted) and gets incremented by one every time the shifting function goes through a binder. So, when calculating ↑dc (t), we know that the term t comes from inside c-many binders in the original argument to ↑d. Therefore all identifiers k < c in t are bound in the original argument and should not be shifted, while identifiers k ≥ c in t are free and should be shifted. 6.2.1 Definition [Shifting]: The d-place shift of a term t above cutoff c, written ↑dc (t), is defined as follows:
+
+[DISPLAY ( ⏎ ↑d (k) | = | k | if k < c ⏎ c | k + d | if k ≥ c ⏎ ↑dc (λ.t1) | = | λ. ↑dc+1 (t1) ⏎ ↑dc (t1 t2) | = | ↑dc (t1) ↑dc (t2) ⏎ We write ↑d (t) for ↑d0 (t). | □]
+
+[6.2.2] Exercise [«]: 1. What is ↑2 (λ.λ. 1 (0 2))?
+
+[DISPLAY 2. What is ↑2 (λ. 0 1 (λ. 0 1 2))? | □]
+
+6.2.3 Exercise [«« 3]: Show that if t is an n-term, then ↑dc (t) is an (n+d)-term. □
+
+    Now we are ready to define the substitution operator [j , s]t. When we use substitution, we will usually be interested in substituting for the last variable in the context (i.e., j = 0), since that is the case we need in order to define the operation of beta-reduction. However, to substitute for variable 0 in a term that happens to be a λ-abstraction, we need to be able to substitute for the variable number numbered 1 in its body. Thus, the definition of substitution must work on an arbitrary variable. 6.2.4 Definition [Substitution]: The substitution of a term s for variable number j in a term t, written [j , s]t, is defined as follows:
+
+[DISPLAY ( ⏎ s | if k = j ⏎ [j , s]k | = ⏎ k | otherwise]
+
+    [j , s](λ.t1) = λ. [j+1 ,↑1 (s)]t1
+
+[DISPLAY [j , s](t1 t2) | = | ([j , s]t1 [j , s]t2) | □]
+
+6.2.5 Exercise [«]: Convert the following uses of substitution to nameless form, assuming the global context is Γ = a,b, and calculate their results using the above definition. Do the answers correspond to the original definition of substitution on ordinary terms from §5.3? 1. [b , a] (b (λx.λy.b)) 2. [b , a (λz.a)] (b (λx.b)) 3. [b , a] (λb. b a)
+
+[DISPLAY 4. [b , a] (λa. b a) | □]
+
+6.2.6 Exercise [«« 3]: Show that if s and t are n-terms and j ≤ n, then [j , s]t
+
+[DISPLAY is an n-term. | □]
+
+6.2.7 Exercise [« 3]: Take a sheet of paper and, without looking at the definitions
+
+[DISPLAY of substitution and shifting above, regenerate them. | □]
+
+6.2.8 Exercise [Recommended, «««]: The definition of substitution on nameless terms should agree with our informal definition of substitution on ordinary terms. (1) What theorem needs to be proved to justify this correspondence
+
+[DISPLAY rigorously? (2) Prove it. | □]
+
+## SECTION 6.3 Evaluation
+
+To define the evaluation relation on nameless terms, the only thing we need to change (because it is the only place where variable names are mentioned) is the beta-reduction rule, which must now use our new nameless substitution operation.
+
+    The only slightly subtle point is that reducing a redex “uses up” the bound variable: when we reduce ((λx.t12) v2) to [x , v2]t12, the bound variable x disappears in the process. Thus, we will need to renumber the variables of the result of substitution to take into account the fact that x is no longer part of the context. For example:
+
+[DISPLAY (λ.1 0 2) (λ.0)→ 0 (λ.0) 1 | (not 1 (λ.0) 2).]
+
+Similarly, we need to shift the variables in v2 up by one before substituting into t12, since t12 is defined in a larger context than v2. Taking these points into account, the beta-reduction rule looks like this:
+
+[DISPLAY (λ.t12) v2 | →↑−1 ([0 ,↑1 (v2)]t12)]
+
+The other rules are identical to what we had before (Figure 5-3). 6.3.1 Exercise [«]: Should we be worried that the negative shift in this rule might
+
+[DISPLAY create ill-formed terms containing negative indices? | □]
+
+6.3.2 Exercise [«««]: De Bruijn’s original article actually contained two different proposals for nameless representations of terms: the deBruijn indices presented here, which number lambda-binders “from the inside out,” and de Bruijn levels, which number binders “from the outside in.” For example, the term λx. (λy. x y) x is represented using deBruijn indices as λ. (λ. 1 0) 0 and using deBruijn levels as λ. (λ. 0 1) 0. Define this variant precisely and show that the representations of a term using indices and levels are isomor-
+
+[DISPLAY phic (i.e., each can be recovered uniquely from the other). | □]
+

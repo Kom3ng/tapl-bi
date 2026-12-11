@@ -1,0 +1,348 @@
+# CHAPTER 13: References
+
+So far, we have considered a variety of pure language features, including functional abstraction, basic types such as numbers and booleans, and structured types such as records and variants. These features form the backbone of most programming languages—including purely functional languages such as Haskell, “mostly functional” languages such as ML, imperative languages such as C, and object-oriented languages such as Java.
+
+    Most practical programming languages also include various impure features that cannot be described in the simple semantic framework we have used so far. In particular, besides just yielding results, evaluation of terms in these languages may assign to mutable variables (reference cells, arrays, mutable record fields, etc.), perform input and output to files, displays, or network connections, make non-local transfers of control via exceptions, jumps, or continuations, engage in inter-process synchronization and communication, and so on. In the literature on programming languages, such “side effects” of computation are more generally referred to as computational effects.
+
+    In this chapter, we’ll see how one sort of computational effect—mutable references—can be added to the calculi we have studied. The main extension will be dealing explicitly with a store (or heap). This extension is straightforward to define; the most interesting part is the refinement we need to make to the statement of the type preservation theorem (13.5.3). We consider another kind of effect—exceptions and non-local transfer of control—in Chapter 14.
+
+## SECTION 13.1 Introduction
+
+Nearly every programming language provides some form of assignment operation that changes the contents of a previously allocated piece of storage. In some languages—notably ML and its relatives—the mechanisms for namebinding and those for assignment are kept separate. We can have a variable x whose value is the number 5, or a variable y whose value is a reference (or pointer) to a mutable cell whose current contents is 5, and the difference is visible to the programmer. We can add x to another number, but not assign to it. We can use y directly to assign a new value to the cell that it points to (by writing y:=84), but we cannot use it directly as an argument to plus. Instead, we must explicitly dereference it, writing !y to obtain its current contents. In most other languages—in particular, in all members of the C family, including Java—every variable name refers to a mutable cell, and the operation of dereferencing a variable to obtain its current contents is implicit.
+
+    For purposes of formal study, it is useful to keep these mechanisms separate; our development in this chapter will closely follow ML’s model. Applying the lessons learned here to C-like languages is a straightforward matter of collapsing some distinctions and rendering certain operations such as dereferencing implicit instead of explicit.
+
+[DISPLAY Basics]
+
+The basic operations on references are allocation, dereferencing, and assignment. To allocate a reference, we use the ref operator, providing an initial value for the new cell.
+
+[DISPLAY r = ref 5; ⏎ ▶ r : Ref Nat]
+
+The response from the typechecker indicates that the value of r is a reference to a cell that will always contain a number. To read the current value of this cell, we use the dereferencing operator !.
+
+[DISPLAY !r; ⏎ ▶ 5 : Nat]
+
+To change the value stored in the cell, we use the assignment operator.
+
+[DISPLAY r := 7; ⏎ ▶ unit : Unit]
+
+(The result the assignment is the trivial unit value; see §11.2.) If we dereference r again, we see the updated value.
+
+[DISPLAY !r; ⏎ ▶ 7 : Nat ⏎ Side Effects and Sequencing]
+
+The fact that the result of an assignment expression is the trivial value unit fits nicely with the sequencing notation defined in §11.3, allowing us to write
+
+[DISPLAY (r:=succ(!r); !r); ⏎ ▶ 8 : Nat]
+
+instead of the equivalent, but more cumbersome,
+
+[DISPLAY (λ_:Unit. !r) (r := succ(!r)); ⏎ ▶ 9 : Nat]
+
+to evaluate two expressions in order and return the value of the second. Restricting the type of the first expression to Unit helps the typechecker to catch some silly errors by permitting us to throw away the first value only if it is really guaranteed to be trivial.
+
+    Notice that, if the second expression is also an assignment, then the type of the whole sequence will be Unit, so we can validly place it to the left of another ; to build longer sequences of assignments:
+
+[DISPLAY (r:=succ(!r); r:=succ(!r); r:=succ(!r); r:=succ(!r); !r); ⏎ ▶ 13 : Nat ⏎ References and Aliasing]
+
+It is important to bear in mind the difference between the reference that is bound to r and the cell in the store that is pointed to by this reference.
+
+[DISPLAY r = ⏎ 13]
+
+If we make a copy of r, for example by binding its value to another variable s,
+
+[DISPLAY s = r; ⏎ ▶ s : Ref Nat]
+
+what gets copied is only the reference (the arrow in the diagram), not the cell:
+
+[DISPLAY r = | s = ⏎ 13]
+
+We can verify this by assigning a new value into s
+
+[DISPLAY s := 82; ⏎ ▶ unit : Unit]
+
+and reading it out via r:
+
+[DISPLAY !r; ⏎ ▶ 82 : Nat]
+
+The references r and s are said to be aliases for the same cell. 13.1.1 Exercise [«]: Draw a similar diagram showing the effects of evaluating the expressions a = {ref 0, ref 0} and b = (λx:Ref Nat. {x,x}) (ref 0). □
+
+[DISPLAY Shared State]
+
+The possibility of aliasing can make programs with references quite tricky to reason about. For example, the expression (r:=1; r:=!s), which assigns 1 to r and then immediately overwrites it with s’s current value, has exactly the same effect as the single assignment r:=!s, unless we write it in a context where r and s are aliases for the same cell.
+
+    Of course, aliasing is also a large part of what makes references useful. In particular, it allows us to set up “implicit communication channels”—shared state—between different parts of a program. For example, suppose we define a reference cell and two functions that manipulate its contents:
+
+[DISPLAY c = ref 0; ⏎ ▶ c : Ref Nat ⏎ incc = λx:Unit. (c := succ (!c); !c); ⏎ ▶ incc : Unit → Nat ⏎ decc = λx:Unit. (c := pred (!c); !c); ⏎ ▶ decc : Unit → Nat]
+
+Calling incc
+
+[DISPLAY incc unit; ⏎ ▶ 1 : Nat]
+
+results in changes to c that can be observed by calling decc:
+
+[DISPLAY decc unit; ⏎ ▶ 0 : Nat]
+
+If we package incc and decc together into a record
+
+[DISPLAY o = {i = incc, d = decc}; ⏎ ▶ o : {i:Unit→Nat, d:Unit→Nat}]
+
+then we can pass this whole structure around as a unit and use its components to perform incrementing and decrementing operations on the shared piece of state in c. In effect, we have constructed a simple kind of object. This idea is developed in detail in Chapter 18.
+
+[DISPLAY References to Compound Types]
+
+A reference cell need not contain just a number: the primitives above allow us to create references to values of any type, including functions. For example, we can use references to functions to give a (not very efficient) implementation of arrays of numbers, as follows. Write NatArray for the type Ref (Nat→Nat).
+
+[DISPLAY NatArray = Ref (Nat→Nat);]
+
+To build a new array, we allocate a reference cell and fill it with a function that, when given an index, always returns 0.
+
+[DISPLAY newarray = λ_:Unit. ref (λn:Nat.0); ⏎ ▶ newarray : Unit → NatArray]
+
+To look up an element of an array, we simply apply the function to the desired index.
+
+[DISPLAY lookup = λa:NatArray. λn:Nat. (!a) n; ⏎ ▶ lookup : NatArray → Nat → Nat]
+
+The interesting part of the encoding is the update function. It takes an array, an index, and a new value to be stored at that index, and does its job by creating (and storing in the reference) a new function that, when it is asked for the value at this very index, returns the new value that was given to update, and on all other indices passes the lookup to the function that was previously stored in the reference.
+
+[DISPLAY update = λa:NatArray. λm:Nat. λv:Nat. ⏎ let oldf = !a in ⏎ a := (λn:Nat. if equal m n then v else oldf n); ⏎ ▶ update : NatArray → Nat → Nat → Unit]
+
+13.1.2 Exercise [««]: If we defined update more compactly like this
+
+[DISPLAY update = λa:NatArray. λm:Nat. λv:Nat. ⏎ a := (λn:Nat. if equal m n then v else (!a) n); ⏎ would it behave the same? | □]
+
+    References to values containing other references can also be very useful, allowing us to define data structures such as mutable lists and trees. (Such structures generally also involve recursive types, which we introduce in Chapter 20.)
+
+[DISPLAY Garbage Collection]
+
+A last issue that we should mention before we move on formalizing references is storage deallocation. We have not provided any primitives for freeing reference cells when they are no longer needed. Instead, like many modern languages (including ML and Java) we rely on the run-time system to perform garbage collection, collecting and reusing cells that can no longer be reached by the program. This is not just a question of taste in language design: it is extremely difficult to achieve type safety in the presence of an explicit deallocation operation. The reason for this is the familiar dangling reference problem: we allocate a cell holding a number, save a reference to it in some data structure, use it for a while, then deallocate it and allocate a new cell holding a boolean, possibly reusing the same storage. Now we can have two names for the same storage cell—one with type Ref Nat and the other with type Ref Bool.
+
+[DISPLAY 13.1.3 | Exercise [««]: Show how this can lead to a violation of type safety. | □]
+
+## SECTION 13.2 Typing
+
+The typing rules for ref, :=, and ! follow straightforwardly from the behaviors we have given them.
+
+[RULE (T-Assign)] premises: ()  conclusion: (Γ ⊢ t1 : T1 ; Γ ⊢ ref t1 : Ref T1 ; Γ ⊢ t1 : Ref T1 ; Γ ⊢ !t1 : T1 ; Γ ⊢ t1 : Ref T1 ‖ Γ ⊢ t2 : T1)
+
+## SECTION 13.3 Evaluation
+
+A more subtle aspect of the treatment of references appears when we consider how to formalize their operational behavior. One way to see why is to ask, “What should be the values of type Ref T?” The crucial observation that we need to take into account is that evaluating a ref operator should do something—namely, allocate some storage—and the result of the operation should be a reference to this storage.
+
+    What, then, is a reference?
+
+    The run-time store in most programming language implementations is essentially just a big array of bytes. The run-time system keeps track of which parts of this array are currently in use; when we need to allocate a new reference cell, we allocate a large enough segment from the free region of the store (4 bytes for integer cells, 8 bytes for cells storing Floats, etc.), mark it as being used, and return the index (typically, a 32- or 64-bit integer) of the start of the newly allocated region. These indices are references.
+
+    For present purposes, there is no need to be quite so concrete. We can think of the store as an array of values, rather than an array of bytes, abstracting away from the different sizes of the run-time representations of different values. Furthermore, we can abstract away from the fact that references (i.e., indexes into this array) are numbers. We take references to be elements of some uninterpreted set L of store locations, and take the store to be simply a partial function from locations l to values. We use the metavariable µ to range over stores. A reference, then, is a location—an abstract index into the store. We’ll use the word location instead of reference or pointer from now on to emphasize this abstract quality.
+
+    Next, we need to extend our operational semantics to take stores into account. Since the result of evaluating an expression will in general depend on the contents of the store in which it is evaluated, the evaluation rules should take not just a term but also a store as argument. Furthermore, since the evaluation of a term may cause side effects on the store that may affect the evaluation of other terms in the future, the evaluation rules need to return a new store. Thus, the shape of the single-step evaluation relation changes from t→ t′ to t | µ → t′ | µ′, where µ and µ′ are the starting and ending states of the store. In effect, we have enriched our notion of abstract machines, so that a machine state is not just a program counter (represented as a term), but a program counter plus the current contents of the store.
+
+    To carry through this change, we first need to augment all of our existing evaluation rules with stores:
+
+[RULE (E-App2)] premises: ((λx:T11.t12) v2| µ → [x , v2]t12| µ ; t1| µ → t′1| µ′ ; t t | µ → t′ t | µ′)  conclusion: (1 2 ‖ 1 2 ; t2| µ → t′2| µ′ ; v t | µ → v t′ | µ′ ; 1 2 ‖ 1 2)
+
+Note that the first rule here returns the store µ unchanged: function application, in itself, has no side effects. The other two rules simply propagate side effects from premise to conclusion.
+
+    Next, we make a small addition to the syntax of our terms. The result of evaluating a ref expression will be a fresh location, so we need to include locations in the set of things that can be results of evaluation—i.e., in the set of values:
+
+[DISPLAY v ::= | values: ⏎ λx:T.t | abstraction value ⏎ unit | unit value ⏎ l | store location]
+
+Since all values are also terms, this means that the set of terms should include locations.
+
+[DISPLAY t ::= | terms: ⏎ x | variable ⏎ λx:T.t | abstraction ⏎ t t | application ⏎ unit | constant unit ⏎ ref t | reference creation ⏎ !t | dereference ⏎ t:=t | assignment ⏎ l | store location]
+
+Of course, making this extension to the syntax of terms does not mean that we intend programmers to write terms involving explicit, concrete locations: such terms will arise only as intermediate results of evaluation. In effect, the term language in this chapter should be thought of as formalizing an intermediate language, some of whose features are not made available to programmers directly.
+
+    In terms of this expanded syntax, we can state evaluation rules for the new constructs that manipulate locations and the store. First, to evaluate a dereferencing expression !t1, we must first reduce t1 until it becomes a value:
+
+[RULE (E-Deref)] premises: (t1 | µ → t′1 | µ′ ; !t | µ → !t′ | µ′)  conclusion: (1 ‖ 1)
+
+Once t1 has finished reducing, we should have an expression of the form !l, where l is some location. A term that attempts to dereference any other sort of value, such as a function or unit, is erroneous. The evaluation rules simply get stuck in this case. The type safety properties in §13.5 assure us that well-typed terms will never misbehave in this way.
+
+[RULE (E-DerefLoc)] premises: (µ(l) = v)  conclusion: (!l | µ → v | µ)
+
+    Next, to evaluate an assignment expression t1:=t2, we must first evaluate t1 until it becomes a value (i.e., a location),
+
+[RULE (E-Assign1)] premises: (t1 | µ → t′1 | µ′ ; t :=t | µ → t′ :=t | µ′)  conclusion: (1 ‖ 2 ‖ 1 ‖ 2)
+
+and then evaluate t2 until it becomes a value (of any sort):
+
+[RULE (E-Assign2)] premises: ()  conclusion: (t2 | µ → t′2 | µ′ ; v :=t | µ → v :=t′ | µ′)
+
+Once we have finished with t1 and t2, we have an expression of the form l:=v2, which we execute by updating the store to make location l contain v2:
+
+[DISPLAY l:=v2 | µ → unit | [l , v2]µ]
+
+(The notation [l , v2]µ here means “the store that maps l to v2 and maps all other locations to the same thing as µ.” Note that the term resulting from this evaluation step is just unit; the interesting result is the updated store.)
+
+    Finally, to evaluate an expression of the form ref t1, we first evaluate t1 until it becomes a value:
+
+[RULE (E-Ref)] premises: (t1 | µ → t′1 | µ′ ; ref t | µ → ref t′ | µ′)  conclusion: (1 ‖ 1)
+
+Then, to evaluate the ref itself, we choose a fresh location l (i.e., a location that is not already part of the domain of µ) and yield a new store that extends µ with the new binding l , v1.
+
+[RULE (E-RefV)] premises: (l ∉ dom(µ))  conclusion: (ref v1 | µ → l | (µ, l , v1))
+
+The term resulting from this step is the name l of the newly allocated location.
+
+    Note that these evaluation rules do not perform any kind of garbage collection: we simply allow the store to keep growing without bound as evaluation proceeds. This does not affect the correctness of the results of evaluation (after all, the definition of “garbage” is precisely parts of the store that are no longer reachable and so cannot play any further role in evaluation), but it means that a naive implementation of our evaluator will sometimes run out of memory where a more sophisticated evaluator would be able to continue by reusing locations whose contents have become garbage. 13.3.1 Exercise [«««]: How might our evaluation rules be refined to model garbage collection? What theorem would we then need to prove, to argue that this
+
+[DISPLAY refinement is correct? | □]
+
+## SECTION 13.4 Store Typings
+
+Having extended our syntax and evaluation rules to accommodate references, our last job is to write down typing rules for the new constructs—and, of course, to check that they are sound. Naturally, the key question is, “What is the type of a location?”
+
+    When we evaluate a term containing concrete locations, the type of the result depends on the contents of the store that we start with. For example, if we evaluate the term !l2 in the store (l1 , unit, l2 , unit), the result is unit; if we evaluate the same term in the store (l1 , unit, l2 , λx:Unit.x), the result is λx:Unit.x. With respect to the former store, the location l2 has type Unit, and with respect to the latter it has type Unit→Unit. This observation leads us immediately to a first attempt at a typing rule for locations:
+
+[RULE ] premises: ()  conclusion: (Γ ⊢ µ(l) : T1)
+
+That is, to find the type of a location l, we look up the current contents of l in the store and calculate the type T1 of the contents. The type of the location is then Ref T1.
+
+    Having begun in this way, we need to go a little further to reach a consistent state. In effect, by making the type of a term depend on the store, we have changed the typing relation from a three-place relation (between contexts, terms, and types) to a four-place relation (between contexts, stores, terms, and types). Since the store is, intuitively, part of the context in which we calculate the type of a term, let’s write this four-place relation with the store
+
+[DISPLAY to the left of the turnstile: Γ | µ ⊢ t : T. Our rule for typing references now]
+
+has the form
+
+[RULE ] premises: ()  conclusion: (Γ | µ ⊢ µ(l) : T1)
+
+and all the rest of the typing rules in the system are extended similarly with stores. The other rules do not need to do anything interesting with their stores—just pass them from premise to conclusion.
+
+    However, there are two problems with this rule. First, typechecking is rather inefficient, since calculating the type of a location l involves calculating the type of the current contents v of l. If l appears many times in a term t, we will re-calculate the type of v many times in the course of constructing a typing derivation for t. Worse, if v itself contains locations, then we will have to recalculate their types each time they appear. For example, if the store contains
+
+    (l1 , λx:Nat. 999,
+
+    l2 , λx:Nat. (!l1) x,
+
+    l3 , λx:Nat. (!l2) x,
+
+    l4 , λx:Nat. (!l3) x,
+
+    l5 , λx:Nat. (!l4) x), then calculating the type of l5 involves calculating those of l4, l3, l2, and l1.
+
+    Second, the proposed typing rule for locations may not allow us to derive anything at all, if the store contains a cycle. For example, there is no finite typing derivation for the location l2 with respect to the store
+
+    (l1 , λx:Nat. (!l2) x,
+
+    l2 , λx:Nat. (!l1) x), since calculating a type for l2 requires finding the type of l1, which in turn involves l1, etc. Cyclic reference structures do arise in practice (e.g., they can be used for building doubly linked lists), and we would like our type system to be able to deal with them. 13.4.1 Exercise [«]: Can you find a term whose evaluation will create this particular
+
+[DISPLAY cyclic store? | □]
+
+    Both of these problems arise from the fact that our proposed typing rule for locations requires us to recalculate the type of a location every time we mention it in a term. But this, intuitively, should not be necessary. After all, when a location is first created, we know the type of the initial value that we are storing into it. Moreover, although we may later store other values into this location, those other values will always have the same type as the initial one. In other words, we always have in mind a single, definite type for every location in the store, which is fixed when the location is allocated. These intended types can be collected together as a store typing—a finite function mapping locations to types. We’ll use the metavariable Σ to range over such functions.
+
+    Suppose we are given a store typing Σ describing the store µ in which some term t will be evaluated. Then we can use Σ to calculate the type of the result of t without ever looking directly at µ. For example, if Σ is (l1 , Unit, l2 , Unit→Unit), then we may immediately infer that !l2 has type Unit→Unit. More generally, the typing rule for locations can be reformulated in terms of store typings like this:
+
+[RULE (T-Loc)] premises: ()  conclusion: (Σ(l) = T1)
+
+Typing is again a four-place relation, but it is parameterized on a store typing rather than a concrete store. The rest of the typing rules are analogously augmented with store typings.
+
+    Of course, these typing rules will accurately predict the results of evaluation only if the concrete store used during evaluation actually conforms to the store typing that we assume for purposes of typechecking. This proviso exactly parallels the situation with free variables in all the calculi we have seen
+
+[DISPLAY up to this point: the substitution lemma (9.3.8) promises us that, if Γ ⊢ t : T,]
+
+then we can replace the free variables in t with values of the types listed in Γ to obtain a closed term of type T, which, by the type preservation theorem (9.3.9) will evaluate to a final result of type T if it yields any result at all. We will see in §13.5 how to formalize an analogous intuition for stores and store typings.
+
+    Finally, note that, for purposes of typechecking the terms that programmers actually write, we do not need to do anything tricky to guess what store typing we should use. As we remarked above, concrete location constants arise only in terms that are the intermediate results of evaluation; they are not in the language that programmers write. Thus, we can simply typecheck the programmer’s terms with respect to the empty store typing. As evaluation proceeds and new locations are created, we will always be able to see how to extend the store typing by looking at the type of the initial values being placed in newly allocated cells; this intuition is formalized in the statement of the type preservation theorem below (13.5.3).
+
+    Now that we have dealt with locations, the typing rules for the other new syntactic forms are quite straightforward. When we create a reference to a value of type T1, the reference itself has type Ref T1.
+
+[RULE (T-Ref)] premises: ()  conclusion: (Γ | Σ ⊢ t1 : T1)
+
+Notice that we do not need to extend the store typing here, since the name of the new location will not be determined until run time, while Σ records only the association between already-allocated storage cells and their types.
+
+    Conversely, if t1 evaluates to a location of type Ref T11, then dereferencing t1 is guaranteed to yield a value of type T11.
+
+[RULE (T-Deref)] premises: ()  conclusion: (Γ | Σ ⊢ t1 : Ref T11)
+
+    Finally, if t1 denotes a cell of type Ref T11, then we can store t2 into this cell as long as the type of t2 is also T11:
+
+[RULE (T-Assign)] premises: ()  conclusion: (Γ | Σ ⊢ t1 : Ref T11 ‖ Γ | Σ ⊢ t2 : T11)
+
+    Figure 13-1 summarizes the typing rules (and the syntax and evaluation rules, for easy reference) for the simply typed lambda-calculus with references.
+
+## SECTION 13.5 Safety
+
+Our final job in this chapter is to check that standard type safety properties continue to hold for the calculus with references. The progress theorem (“well-typed terms are not stuck”) can be stated and proved almost as before (cf. 13.5.7); we just need to add a few straightforward cases to the proof, dealing with the new constructs. The preservation theorem is a bit more interesting, so let’s look at it first.
+
+    Since we have extended both the evaluation relation (with initial and final stores) and the typing relation (with a store typing), we need to change the statement of preservation to include these parameters. Clearly, though, we
+
+[DISPLAY → Unit Ref | Extends λ→ with Unit (9-1 and 11-2)]
+
+[FIGURE Figure 13-1: References  (image: assets/fig/fig_p188_0.png)]
+
+[FIGURE Figure 13-1: References (continued)  (image: assets/fig/fig_p189_0.png)]
+
+cannot just add stores and store typings without saying anything about how they are related.
+
+[DISPLAY If Γ | Σ ⊢ t : T and t | µ → t′ | µ′, then Γ | Σ ⊢ t′ : T. | (Wrong!)]
+
+If we typecheck with respect to some set of assumptions about the types of the values in the store and then evaluate with respect to a store that violates these assumptions, the result will be disaster. The following requirement expresses the constraint we need. 13.5.1 Definition: A store µ is said to be well typed with respect to a typing context Γ and a store typing Σ, written Γ | Σ ⊢ µ, if dom(µ) = dom(Σ) and Γ | Σ ⊢
+
+[DISPLAY µ(l) : Σ(l) for every l ∈ dom(µ). | □]
+
+    Intuitively, a store µ is consistent with a store typing Σ if every value in the store has the type predicted by the store typing. 13.5.2 Exercise [««]: Can you find a context Γ, a store µ, and two different store
+
+[DISPLAY typings Σ1 and Σ2 such that both Γ | Σ1 ⊢ µ and Γ | Σ2 ⊢ µ? | □]
+
+We can now state something closer to the desired preservation property:
+
+    If
+
+[DISPLAY Γ | Σ ⊢ t : T ⏎ t | µ → t′ | µ′ ⏎ Γ | Σ ⊢ µ ⏎ then Γ | Σ ⊢ t′ : T. | (Less wrong.)]
+
+This statement is fine for all of the evaluation rules except the allocation rule E-RefV. The problem is that this rule yields a store with a larger domain than the initial store, which falsifies the conclusion of the above statement: if µ′ includes a binding for a fresh location l, then l cannot be in the domain of Σ, and it will not be the case that t′ (which definitely mentions l) is typable under Σ.
+
+    Evidently, since the store can increase in size during evaluation, we need to allow the store typing to grow as well. This leads us to the final (correct) statement of the type preservation property:
+
+[13.5.3] Theorem [Preservation]: If
+
+[DISPLAY Γ | Σ ⊢ t : T]
+
+    Γ | Σ ⊢ µ
+
+    t | µ → t′ | µ′ then, for some Σ′ ⊇ Σ,
+
+[DISPLAY Γ | Σ′ ⊢ t′ : T ⏎ Γ | Σ′ ⊢ µ′. | □]
+
+    Note that the preservation theorem merely asserts that there is some store typing Σ′ ⊇ Σ (i.e., agreeing with Σ on the values of all the old locations) such that the new term t′ is well typed with respect to Σ′; it does not tell us exactly what Σ′ is. It is intuitively clear, of course, that Σ′ is either Σ or else it is exactly (µ, l , T1), where l is a newly allocated location (the new element of the domain of µ′) and T1 is the type of the initial value bound to l in the extended store (µ, l , v1), but stating this explicitly would complicate the statement of the theorem without actually making it any more useful: the weaker version above is already in the right form (because its conclusion implies its hypothesis) to “turn the crank” repeatedly and conclude that every sequence of evaluation steps preserves well-typedness. Combining this with the progress property, we obtain the usual guarantee that “well-typed programs never go wrong.”
+
+    To prove preservation, we need a few technical lemmas. The first is an easy extension of the standard substitution lemma (9.3.8).
+
+[DISPLAY 13.5.4 | Lemma [Substitution]: If Γ, x:S | Σ ⊢ t : T and Γ | Σ ⊢ s : S, then Γ | Σ ⊢ ⏎ [x , s]t : T. | □ ⏎ Proof: Just like Lemma 9.3.8. | □]
+
+    The next states that replacing the contents of a cell in the store with a new value of appropriate type does not change the overall type of the store.
+
+[13.5.5] Lemma: If
+
+    Γ | Σ ⊢ µ
+
+    Σ(l) = T
+
+[DISPLAY Γ | Σ ⊢ v : T ⏎ then Γ | Σ ⊢ [l , v]µ. | □ ⏎ Proof: Immediate from the definition of Γ | Σ ⊢ µ. | □]
+
+    Finally, we need a kind of weakening lemma for stores, stating that, if a store is extended with a new location, the extended store still allows us to assign types to all the same terms as the original.
+
+[DISPLAY 13.5.6 | Lemma: If Γ | Σ ⊢ t : T and Σ′ ⊇ Σ, then Γ | Σ′ ⊢ t : T. | □ ⏎ Proof: Easy induction. | □]
+
+    Now we can prove the main preservation theorem. Proof of 13.5.3: Straightforward induction on evaluation derivations, using the lemmas above and the inversion property of the typing rules (a straight-
+
+[DISPLAY forward extension of 9.3.1). | □]
+
+    The statement of the progress theorem (9.3.5) must also be extended to take stores and store typings into account: 13.5.7 Theorem [Progress]: Suppose t is a closed, well-typed term (that is, ∅| Σ ⊢
+
+[DISPLAY t : T for some T and Σ). Then either t is a value or else, for any store µ such]
+
+that ∅| Σ ⊢ µ, there is some term t′ and store µ′ with t | µ → t′ | µ′. □ Proof: Straightforward induction on typing derivations, following the pattern of 9.3.5. (The canonical forms lemma, 9.3.4, needs two additional cases stating that all values of type Ref T are locations and similarly for Unit.) □ 13.5.8 Exercise [Recommended, «««]: Is the evaluation relation in this chapter normalizing on well-typed terms? If so, prove it. If not, write a well-typed factorial function in the present calculus (extended with numbers and booleans). □
+
+## SECTION 13.6 Notes
+
+The presentation in this chapter is adapted from a treatment by Harper (1994, 1996). An account in a similar style is given by Wright and Felleisen (1994).
+
+    The combination of references (or other computational effects) with MLstyle polymorphic type inference raises some quite subtle problems (cf. §22.7) and has received a good deal of attention in the research literature. See Tofte (1990), Hoang et al. (1993), Jouvelot and Gifford (1991), Talpin and Jouvelot (1992), Leroy and Weis (1991), Wright (1992), Harper (1994, 1996), and the references cited there.
+
+    Static prediction of possible aliasing is a long-standing problem both in compiler implementation (where it is called alias analysis) and in programming language theory. An influential early attempt by Reynolds (1978, 1989) coined the term syntactic control of interference. These ideas have recently seen a burst of new activity—see O’Hearn et al. (1995) and Smith et al. (2000). More general reasoning techniques for aliasing are discussed in Reynolds (1981) and Ishtiaq and O’Hearn (2001) and other references cited there.
+
+    A comprehensive discussion of garbage collection can be found in Jones and Lins (1996). A more semantic treatment is given by Morrisett et al. (1995).
+
+[DISPLAY Find out the cause of this effect, ⏎ Or rather say, the cause of this defect, ⏎ For this effect defective comes by cause. | —Hamlet II, ii, 101 ⏎ The finger pointing at the moon is not the moon. | —Buddhist saying]
+

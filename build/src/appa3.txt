@@ -1,0 +1,356 @@
+# APPENDIX A (part 3 of 4): Solutions to Selected Exercises
+
+[DISPLAY  = | ∈1 ⏎ T |  {li:Ti i ..n} ⏎  ⏎ { | ∈1 } = { | ∈1 } ∪{ | ∈1 } ⏎ ml l ..q | kj j ..m | li i ..n ⏎ Sj ∧ Ti = Ml | for each ml = kj = li ⏎ Ml = Sj | if ml = kj occurs only in S ⏎ Ml = Ti | if ml = li occurs only in T ⏎ fail | otherwise]
+
+In the arrow case of the first algorithm, the call to the second algorithm may result in failure; in this case the first algorithm falls through to the last case and the result is Top. For example Bool→Top ∨ {}→Top = Top.
+
+    It is easy to check that ∨ and ∧ are total functions (i.e., never diverge): just note that the total size of S and T is always reduced in recursive calls. Also, the ∧ algorithm never fails when its inputs are bounded below:
+
+[DISPLAY A.10 | Lemma: If L <: S and L <: T, then S ∧ T = M for some M. | □]
+
+Proof: By induction on the size of S (or, equivalently, T), with a case analysis on the shapes of S and T. If either S or T is Top, then one of the first two cases in the definition applies, and the result is either T or S, respectively. The cases where S and T have different shapes cannot occur, since the inversion lemma for the subtype relation (15.3.2) would make inconsistent demands on the shape of L; for example, if S is an arrow, then so must L be, but if T is a record, then so is L. So we have three cases left.
+
+    If both S and T are Bool, then the third case in the definition applies and we are finished.
+
+    Suppose instead that S = S1→S2 and T = T1→T2. The totality of the ∨ algorithm tells us that the first recursive call returns some type J1. Also, by
+
+[DISPLAY the inversion lemma, L must have the form L1→L2 with L2 <: S2 and L2 <: T2.]
+
+That is, L2 is a common lower bound of S2 and T2, so the induction hypothesis applies and tells us that S2 ∧ L2 does not fail, but rather returns a type M2. So S ∧ T = J1→M2.
+
+[DISPLAY = | ∈1 | = | ∈1]
+
+    Finally, suppose that S {kj:Sj j ..m} and T {li:Ti i ..n}. By the inversion lemma, L must be a record type whose labels include all the labels that occur in either of S and T. Moreover, for each label in both S and T, the inversion lemma tells us that the corresponding field in L is a common subtype of the fields in S and T. This assures us that the recursive calls to the ∧
+
+[DISPLAY algorithm for the common labels all succeed. | □]
+
+    Now let us verify that these definitions calculate joins and meets. The argument is divided into two parts: Proposition A.11 shows that the calculated meet is a lower bound of S and T and the join is an upper bound; Proposition A.12 shows that the calculated meet is greater than every common lower bound of S and T and the join less than every common upper bound.
+
+[A.11] Proposition:
+
+[DISPLAY 1. If S ∨ T = J, then S <: J and T <: J. ⏎ 2. If S ∧ T = M, then M <: S and M <: T. | □]
+
+Proof: By a straightforward induction on the size of a “derivation” of S ∧ T = M or S ∨ T = J (i.e., the number of recursive calls to the definitions of ∧ and
+
+[DISPLAY ∨ needed to calculate M or J). | □]
+
+[A.12] Proposition:
+
+[DISPLAY 1. Suppose that S ∨ T = J and, for some U, that S <: U and T <: U. Then ⏎ J <: U. ⏎ 2. Suppose that S ∧ T = M and, for some L, that L <: S and L <: T. Then ⏎ L <: M. | □]
+
+Proof: The two parts are proved together, by induction on the sizes of S and T (actually, induction on almost anything will do). Given S and T, we consider the two parts in turn.
+
+    For part (1), proceed by cases on the form of U. If U is Top, then we are
+
+[DISPLAY done, since J <: Top no matter what J is. If U = Bool, then the inversion]
+
+lemma (15.3.2) tells us that S and T must also be Bool, so J = Bool and we are finished. The other cases are more interesting.
+
+    If U = U1→U2, then, by the inversion lemma, S = S1→S2 and T = T1→T2,
+
+[DISPLAY with U1 <: S1, U1 <: T1, S2 <: U2, and T2 <: U2. By the induction hypothesis,]
+
+    the meet M1 of S1 and T1 lies above U1, while the join J2 of S2 and T2 lies
+
+[DISPLAY below U2. By S-Arrow, M1→J2 <: U1→U2.]
+
+    If U is a record type, then, by the inversion lemma, so are S and T. More-
+
+    over, the labels of S and T are supersets of the labels of U, and the type
+
+    of every field in U is a supertype of the corresponding fields in S and T.
+
+    Thus, the join of S and T will contain at least the labels of U, and (by
+
+    the induction hypothesis) the fields of the join will be subtypes of the
+
+[DISPLAY corresponding fields of U. By S-Rcd, J <: U.]
+
+    For part (2), we again proceed by cases on the forms of S and T. If either is Top, then the meet is the other, and the result is immediate. The cases where S and T have different (non-Top) shapes cannot occur, as we saw in the proof of A.10. If both are Bool, then the result is again immediate. The remaining cases (S and T both arrows or both records) are more interesting.
+
+    If S = S1→S2 and T = T1→T2, then by the inversion lemma we must have
+
+[DISPLAY L = L1→L2, with S1 <: L1, T1 <: L1, L2 <: S2, and L2 <: T2. By the induction]
+
+    hypothesis, the join J1 of S1 and T1 lies below L1, while the meet M2 of S2
+
+[DISPLAY and T2 lies above L2. By S-Arrow, L1→L2 <: J1→M2.]
+
+    If S and T are record types, then, by the inversion lemma, so is L. Further-
+
+    more, L must have all the labels of S and T (and perhaps more), and the
+
+    corresponding fields must be in the subtype relation. Now, for each label
+
+    ml in the meet M of S and T, there are three possibilities. If ml occurs in
+
+    both S and T, then its type in M is the meet of its types in S and T, and the
+
+    corresponding type in L is a subtype of the one in M by the induction hy-
+
+    pothesis. On the other hand, if ml occurs only in S, then the corresponding
+
+    type in M is the same as in S, and we already know that the type in L is
+
+[DISPLAY smaller. The case where ml occurs only in T is similar. | □]
+
+16.3.3 Solution: The minimal type of this term is Top—the join of Bool and {}. However, the fact that this term is typable should probably be viewed as a weakness in our language, since it is hard to imagine that the programmer really intended to write this expression—after all, no operations can be performed on a value of type Top, so there is little point in computing it in the first place! There are two possible responses to this weakness. One is simply to remove Top from the system and make ∨ a partial operation. The other is to keep Top, but make the typechecker generate a warning whenever it encounters a term whose minimal type is Top. 16.3.4 Solution: Handling Ref types is straightforward. We simply add one clause to the meet and join algorithms:
+
+[DISPLAY  ⏎ . . . | . . . ⏎ S ∨ T | = | Ref(T1) | if S = Ref(S1), T = Ref(T1), S1 <: T1, and T1 <: S1 ⏎  ⏎ . . . | . . . ⏎  ⏎ . . . | . . . ⏎ S ∧ T | = | Ref(T1) | if S = Ref(S1), T = Ref(T1), S1 <: T1, and T1 <: S1 ⏎  ⏎ . . . | . . .]
+
+    When we refine Ref with Source and Sink constructors, however, we encounter a major difficulty: the subtype relation no longer has joins (or meets)! For example, the types Ref{a:Nat,b:Bool} and Ref{a:Nat} are subtypes of both Source{a:Nat} and Sink{a:Nat,b:Bool}, but these types have no common lower bound.
+
+    There are various ways to address this difficulty. Perhaps the simplest is to add either Source or Sink, but not both, to the system. For many application domains, this will suffice. For example, for the refined implementation of classes in §18.12, we need just Source. In a concurrent language with channel types (§15.5), on the other hand, we might prefer to have just Sink, since this will give us the ability to define a server process and pass around just the “send capability” on its access channel (the receive capability is needed only by the server process itself).
+
+    With just Source types, the join algorithm remains complete when refined as follows (we also need the Ref clause from above; analogous clauses are added to the meet algorithm):
+
+[DISPLAY  ⏎ . . . | . . . ⏎  ⏎ Source(J1) | if S = Ref(S1) | T = Ref(T1) ⏎ S1 ∨ T1 = J1 ⏎ Source(J1) | if S = Source(S1) | T = Source(T1) ⏎ S1 ∨ T1 = J1 ⏎ S ∨ T = ⏎ Source(J1) | if S = Ref(S1) | T = Source(T1) ⏎  ⏎ S1 ∨ T1 = J1 ⏎ Source(J1) | if S = Source(S1) | T = Ref(T1) ⏎ S1 ∨ T1 = J1 ⏎ . . . | . . .]
+
+    A different solution (suggested by Hennessy and Riely, 1998) is to refine the Ref type constructor so that, instead of one argument, it takes two: the elements of Ref S T are reference cells that can be used to store elements of type S and retrieve elements of type T. The new Ref is contravariant in its first parameter and covariant in its second. Now Sink S can be defined as an abbreviation for Ref S Top, and Source T can be defined as Ref Bot T.
+
+[16.4.1] Solution: Yes:
+
+[RULE (TA-If)] premises: ()  conclusion: (Γ ⊢ t1 : T1 ‖ T1 = Bot ; Γ ⊢ t2 : T2 ‖ Γ ⊢ t3 : T3 ‖ T2 ∨ T3 = T)
+
+The alternative rule
+
+[RULE (TA-If)] premises: ()  conclusion: (Γ ⊢ t1 : T1 ‖ T1 = Bot ; Γ ⊢ t2 : T2 ‖ Γ ⊢ t3 : T3)
+
+is appealing, and would be safe (since Bot is empty, the evaluation of t1 can never yield a regular result), but this rule would assign some types to terms that cannot be assigned by the declarative typing rules; choosing it would break Theorem 16.2.4. 17.3.1 Solution: The solution just requires transcribing the algorithms from Exercise 16.3.2.
+
+[DISPLAY let rec join tyS tyT = ⏎ match (tyS,tyT) with ⏎ (TyArr(tyS1,tyS2),TyArr(tyT1,tyT2)) → ⏎ (try TyArr(meet tyS1 tyT1, join tyS2 tyT2) ⏎ with Not_found → TyTop) ⏎ | (TyBool,TyBool) → ⏎ TyBool ⏎ | (TyRecord(fS), TyRecord(fT)) → ⏎ let labelsS = List.map (fun (li,_) → li) fS in ⏎ let labelsT = List.map (fun (li,_) → li) fT in ⏎ let commonLabels = ⏎ List.find_all (fun l → List.mem l labelsT) labelsS in ⏎ let commonFields = ⏎ List.map (fun li → ⏎ let tySi = List.assoc li fS in ⏎ let tyTi = List.assoc li fT in ⏎ (li, join tySi tyTi)) ⏎ commonLabels in ⏎ TyRecord(commonFields) ⏎ | _ → ⏎ TyTop ⏎ and meet tyS tyT = ⏎ match (tyS,tyT) with ⏎ (TyArr(tyS1,tyS2),TyArr(tyT1,tyT2)) → ⏎ TyArr(join tyS1 tyT1, meet tyS2 tyT2) ⏎ | (TyBool,TyBool) → ⏎ TyBool ⏎ | (TyRecord(fS), TyRecord(fT)) → ⏎ let labelsS = List.map (fun (li,_) → li) fS in ⏎ let labelsT = List.map (fun (li,_) → li) fT in ⏎ let allLabels = ⏎ List.append ⏎ labelsS ⏎ (List.find_all ⏎ (fun l → not (List.mem l labelsS)) labelsT) in ⏎ let allFields = ⏎ List.map (fun li → ⏎ if List.mem li allLabels then ⏎ let tySi = List.assoc li fS in ⏎ let tyTi = List.assoc li fT in ⏎ (li, meet tySi tyTi) ⏎ else if List.mem li labelsS then ⏎ (li, List.assoc li fS) ⏎ else ⏎ (li, List.assoc li fT)) ⏎ allLabels in ⏎ TyRecord(allFields) ⏎ | _ → ⏎ raise Not_found ⏎ let rec typeof ctx t = ⏎ match t with ⏎ ... ⏎ | TmTrue(fi) → ⏎ TyBool ⏎ | TmFalse(fi) → ⏎ TyBool ⏎ | TmIf(fi,t1,t2,t3) → ⏎ if subtype (typeof ctx t1) TyBool then ⏎ join (typeof ctx t2) (typeof ctx t3) ⏎ else error fi "guard of conditional not a boolean"]
+
+17.3.2 Solution: See the rcssubbot implementation. 18.6.1 Solution:
+
+[DISPLAY DecCounter = {get:Unit→Nat, inc:Unit→Unit, reset:Unit→Unit, ⏎ dec:Unit→Unit}; ⏎ decCounterClass = ⏎ λr:CounterRep. ⏎ let super = resetCounterClass r in ⏎ {get | = super.get, ⏎ inc | = super.inc, ⏎ reset = super.reset, ⏎ dec | = λ_:Unit. r.x:=pred(!(r.x))};]
+
+18.7.1 Solution:
+
+[DISPLAY BackupCounter2 = {get:Unit→Nat, inc:Unit→Unit, ⏎ reset:Unit→Unit, backup: Unit→Unit, ⏎ reset2:Unit→Unit, backup2: Unit→Unit}; ⏎ BackupCounterRep2 = {x: Ref Nat, b: Ref Nat, b2: Ref Nat}; ⏎ backupCounterClass2 = ⏎ λr:BackupCounterRep2. ⏎ let super = backupCounterClass r in ⏎ {get = super.get, inc = super.inc, ⏎ reset = super.reset, backup = super.backup, ⏎ reset2 = λ_:Unit. r.x:=!(r.b2), ⏎ backup2 = λ_:Unit. r.b2:=!(r.x)};]
+
+[18.11.1] Solution:
+
+[RULE ] premises: (instrCounterClass = ; λr:InstrCounterRep. ; λself: Unit→InstrCounter. ; λ_:Unit. ; let super = setCounterClass r self unit in ; {get = λ_:Unit. (r.a:=succ(!(r.a)); super.get unit), ; set = λi:Nat. (r.a:=succ(!(r.a)); super.set i), ; inc = super.inc, ; accesses = λ_:Unit. !(r.a)}; ; ResetInstrCounter = {get:Unit→Nat, set:Nat→Unit, ; inc:Unit→Unit, accesses:Unit→Nat, ; reset:Unit→Unit}; ; resetInstrCounterClass = ; λr:InstrCounterRep. ; λself: Unit→ResetInstrCounter. ; λ_:Unit. ; let super = instrCounterClass r self unit in ; {get = super.get, ; set = super.set, ; inc = super.inc, ; accesses = super.accesses, ; reset = λ_:Unit. r.x:=0}; ; BackupInstrCounter = {get:Unit→Nat, set:Nat→Unit, ; inc:Unit→Unit, accesses:Unit→Nat, ; backup:Unit→Unit, reset:Unit→Unit}; ; BackupInstrCounterRep = {x: Ref Nat, a: Ref Nat, b: Ref Nat}; ; backupInstrCounterClass = ; λr:BackupInstrCounterRep. ; λself: Unit→BackupInstrCounter. ; λ_:Unit. ; let super = resetInstrCounterClass r self unit in ; newBackupInstrCounter = ; λ_:Unit. let r = {x=ref 1, a=ref 0, b=ref 0} in ; fix (backupInstrCounterClass r) unit;)  conclusion: ({get = super.get, ; set = super.set, ; inc = super.inc, ; accesses = super.accesses, ; reset = λ_:Unit. r.x:=!(r.b), ; backup = λ_:Unit. r.b:=!(r.x)};)
+
+18.13.1 Solution: One way to test for identity is using reference cells. We extend the internal representation of our objects with an instance variable id of type Ref Nat
+
+[DISPLAY IdCounterRep = {x: Ref Nat, id: Ref (Ref Nat)};]
+
+and an id method that just returns the id field:
+
+[DISPLAY IdCounter = {get:Unit→Nat, inc:Unit→Unit, id:Unit→(Ref Nat)}; ⏎ idCounterClass = ⏎ λr:IdCounterRep. ⏎ {get = λ_:Unit. !(r.x), ⏎ inc = λ_:Unit. r.x:=succ(!(r.x)), ⏎ id | = λ_:Unit. !(r.id)};]
+
+Now, the sameObject function takes two objects with id methods and checks whether the references returned by the id methods are the same.
+
+[DISPLAY sameObject = ⏎ λa:{id:Unit→(Ref Nat)}. λb:{id:Unit→(Ref Nat)}. ⏎ ((b.id unit) := 1; ⏎ (a.id unit) := 0; ⏎ iszero (!(b.id unit)));]
+
+The trick here is using aliasing to test whether two reference cells are the same: we make sure the second is non-zero, assign zero to the first, and test the second to see whether it has become zero. 19.4.1 Solution: Since every class declaration must include an extends clause, and since these clauses are not allowed to be cyclic, the chain of extends clauses from every class must eventually end with Object. 19.4.2 Solution: One obvious improvements would be to combine the three typing rules for casting into one
+
+[RULE (T-Cast)] premises: ()  conclusion: (Γ ⊢ t0 : D)
+
+and drop the concept of stupid casts. Another would be to omit constructors, since they do nothing anyway.
+
+[19.4.6] Solution: 1. The formulation of interfaces for FJ is routine. 2. Suppose we declare the following interfaces:
+
+[DISPLAY interface A {} ⏎ interface B {} ⏎ interface C extends A,B {} ⏎ interface D extends A,B {}]
+
+    Then C and D have both A and B as common upper bounds, but no least
+
+    upper bound. 3. Instead of the standard algorithmic rule for conditional expressions,
+
+[RULE ] premises: ()  conclusion: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3)
+
+    Java uses the following restricted rules:
+
+[RULE ] premises: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3 ‖ Γ ⊢ E2 <: E3)  conclusion: (Γ ⊢ t1 : boolean ‖ Γ ⊢ t2 : E2 ‖ Γ ⊢ t3 : E3 ‖ Γ ⊢ E3 <: E2 ; Γ ⊢ t1 ? t2 : t3 : E2)
+
+    These are intuitively sound, but they interact poorly with the small-step
+
+    style of operational semantics used for FJ—the type preservation property
+
+    is actually false! (It is easy to construct an example that shows this.) 19.4.7 Solution: Surprisingly, handling super is harder than handling self, since we need some way of remembering what class the “currently executing method body” came from. There are at least two ways to accomplish this: 1. Annotate terms with some indication of where super references should
+
+    be looked up. 2. Add a preprocessing step in which the whole class table is rewritten,
+
+    transforming references to super into references to this with “mangled”
+
+    names indicating which class they come from. 19.5.1 Solution: Before giving the main proof, we develop some required lemmas. As always, the critical one (A.14) relates typing and substitution.
+
+[DISPLAY A.13 | Lemma: If mtype(m, D) = C→C0, then mtype(m, C) = C→C0 for all C <: D. | □ ⏎ Proof: Straightforward induction on the derivation of C <: D. Note that,]
+
+whether m is defined in CT(C) or not, mtype(m, C) should be the same as
+
+[DISPLAY mtype(m, E) where CT(C) = class C extends E {...}. | □ ⏎ A.14 | Lemma [Term substitution preserves typing]: If Γ, x : B ⊢ t : D and Γ ⊢ ⏎ s : A, where A <: B, then Γ ⊢ [x , s]t : C for some C <: D. | □ ⏎ Proof: By induction on the derivation of Γ, x : B ⊢ t : D. The intuitions are]
+
+exactly the same as for the lambda-calculus with subtyping; details vary a little, of course. The most interesting cases are the last two. Case T-Var: t = x x:D ∈ Γ If x̸ ∈ x, then the result is trivial since [x , s]x = x. On the other hand, if x = xi and D = Bi, then, since [x , s]x = si, letting C = Ai finishes the case.
+
+[DISPLAY Case T-Field: | t = t0.fi | Γ, x : B ⊢ t0 : D0 | fields(D0) = C f | D = Ci ⏎ By the induction hypothesis, there is some C0 such that Γ ⊢ [x , s]t0 : C0 ⏎ and C0 <: D0. It is easy to check that fields(C0) = (fields(D0), D g) for some D g. ⏎ Therefore, by T-Field, Γ ⊢ ([x , s]t0).fi : Ci. ⏎ Case T-Invk: | t = t0.m(t) | Γ, x : B ⊢ t0 : D0 | mtype(m, D0) = E→D ⏎ Γ, x : B ⊢ t : D | D <: E]
+
+By the induction hypothesis, there are some C0 and C such that:
+
+[DISPLAY Γ ⊢ [x , s]t0 : C0 | C0 <: D0 | Γ ⊢ [x , s]t : C | C <: D. ⏎ By Lemma A.13, mtype(m, C0) = E→D. Moreover, C <: E by the transitivity of ⏎ <:. Therefore, by T-Invk, Γ ⊢ [x , s]t0.m([x , s]t) : D. ⏎ Case T-New: | t = new D(t) | fields(D) = D f | Γ, x : B ⊢ t : C | C <: D ⏎ By the induction hypothesis, Γ ⊢ [x , s]t : E for some E with E <: C. We have ⏎ E <: D by the transitivity of <:. Therefore, by T-New, Γ ⊢ new D([x , s]t) : D. ⏎ Case T-UCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | C <: D ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E and ⏎ E <: C. We have E <: D by the transitivity of <:, which yields Γ ⊢ (D)([x , ⏎ s]t0) : D by T-UCast. ⏎ Case T-DCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | D <: C | D ≠ C ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E ⏎ and E <: C. If E <: D or D <: E, then Γ ⊢ (D)([x , s]t0) : D by T-UCast ⏎ or T-DCast, respectively. On the other hand, if both D̸ <: E and E̸ <: D, then ⏎ Γ ⊢ (D)([x , s]t0) : D (with a stupid warning) by T-SCast. ⏎ Case T-SCast: | t = (D)t0 | Γ, x : B ⊢ t0 : C | D <:̸ |  C | C <:̸ |  D ⏎ By the induction hypothesis, there is some E such that Γ ⊢ [x , s]t0 : E and ⏎ E <: C. This means that E̸ <: D. (To see this, note that each class in FJ has just ⏎ one super class. It follows that, if both E <: C and E <: D, then either C <: D or ⏎ D <: C.) So Γ ⊢ (D)([x , s]t0) : D (with a stupid warning), by T-SCast. | □ ⏎ A.15 | Lemma [Weakening]: If Γ ⊢ t : C, then Γ, x : D ⊢ t : C. | □ ⏎ Proof: Straightforward induction. | □]
+
+A.16 Lemma: If mtype(m, C0) = D→D, and mbody(m, C0) = (x, t), then for some D0
+
+[DISPLAY and some C <: D we have C0 <: D0 and x : D, this : D0 ⊢ t : C. | □]
+
+Proof: By induction on the derivation of mbody(m, C0). The base case (where m is defined in C0) is easy since m is defined in CT(C0) and the well-formedness
+
+[DISPLAY of the class table implies that we must have derived x : D, this : C0 ⊢ t : C ⏎ by T-Method. The induction step is also straightforward. | □]
+
+We are now ready to give the proof of the type safety theorem. Proof of Theorem 19.5.1: By induction on a derivation of t→ t′, with a case analysis on the final rule. Note how stupid warnings are generated in the T-DCast subcase, second from the end. Case E-ProjNew: t = new C0(v).fi t′ = vi fields(C0) = D f
+
+[DISPLAY From the shape of t, we see that the final rule in the derivation of Γ ⊢ t : C ⏎ must be T-Field, with premise Γ ⊢ new C0(v) : D0, for some D0, and that ⏎ C = Di. Similarly, the last rule in the derivation of Γ ⊢ new C0(v) : D0 must ⏎ be T-New, with premises Γ ⊢ v : C and C <: D, and with D0 = C0. In particular, ⏎ Γ ⊢ vi : Ci, which finishes the case, since Ci <: Di.]
+
+Case E-InvkNew: t = (new C0(v)).m(u) t′ = [u/x, new C0(v)/this]t0
+
+[DISPLAY mbody(m, C0) = (x, t0) ⏎ The final rules in the derivation of Γ ⊢ t : C must be T-Invk and T-New, with]
+
+premises
+
+[DISPLAY Γ ⊢ new C0(v) : C0 | Γ ⊢ u : C | C <: D | mtype(m, C0) = D→C. ⏎ By Lemma A.16, we have x : D, this : D0 ⊢ t0 : B for some D0 and B, with ⏎ C0 <: D0 and B <: C. By Lemma A.15, Γ, x : D, this : D0 ⊢ t0 : B. Then, ⏎ by Lemma A.14, Γ ⊢ [x , u, this , new C0(v)]t0 : E for some E <: B. By ⏎ transitivity of <:, we obtain E <: C. Letting C′ = E completes the case. ⏎ Case E-CastNew: | t = (D)(new C0(v)) | C0 <: D | t′ = new C0(v) ⏎ The proof of Γ ⊢ (D)(new C0(v)) : C must end with T-UCast since end- ⏎ ing with T-SCast or T-DCast would contradict the assumption C0 <: D. The ⏎ premises of T-UCast, give us Γ ⊢ new C0(v) : C0 and D = C, finishing the]
+
+case. The cases for the congruence rules are easy. We show just one: Case RC-Cast: t = (D)t0 t′ = (D)t′0 t0 → t′0 There are three subcases according to the last typing rule used.
+
+[DISPLAY Subcase T-UCast: | Γ ⊢ t0 : C0 | C0 <: D | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. By transitivity ⏎ of <:, C′0 <: C. Therefore, by T-UCast, Γ ⊢ (C)t′0 : C (with no additional]
+
+stupid warning).
+
+[DISPLAY Subcase T-DCast: | Γ ⊢ t0 : C0 | D <: C0 | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. If C′0 <: C or ⏎ C <: C′0, then Γ ⊢ (C)t′0 : C by T-UCast or T-DCast (without any additional ⏎ stupid warning). On the other hand, if both C′0̸ <: C and C̸ <: C′0, then, Γ ⊢ ⏎ (C)t′0 : C with a stupid warning by T-SCast. ⏎ Subcase T-SCast: | Γ ⊢ t0 : C0 | D <:̸ |  C0 | C0̸ <: D | D = C ⏎ By the induction hypothesis, Γ ⊢ t′0 : C′0 for some C′0 <: C0. Then, both C′0̸ <: C ⏎ and C <:̸ |  C′0 also hold. Therefore Γ ⊢ (C)t′0 : C with a stupid warning. | □]
+
+[20.1.1] Solution:
+
+[DISPLAY Tree = µX. <leaf:Unit, node:{Nat,X,X}>; ⏎ leaf = <leaf=unit> as Tree; ⏎ ▶ leaf : Tree ⏎ node = λn:Nat. λt1:Tree. λt2:Tree. <node={n,t1,t2}> as Tree; ⏎ ▶ node : Nat → Tree → Tree → Tree ⏎ isleaf = λl:Tree. case l of <leaf=u> ⇒ true | <node=p> ⇒ false; ⏎ ▶ isleaf : Tree → Bool ⏎ label = λl:Tree. case l of <leaf=u> ⇒ 0 | <node=p> ⇒ p.1; ⏎ ▶ label : Tree → Nat ⏎ left = λl:Tree. case l of <leaf=u> ⇒ leaf | <node=p> ⇒ p.2; ⏎ ▶ left : Tree → Tree ⏎ right = λl:Tree. case l of <leaf=u> ⇒ leaf | <node=p> ⇒ p.3; ⏎ ▶ right : Tree → Tree ⏎ append = fix (λf:NatList→NatList→NatList. ⏎ λl1:NatList. λl2:NatList. ⏎ if isnil l1 then l2 else ⏎ cons (hd l1) (f (tl l1) l2)); ⏎ ▶ append : NatList → NatList → NatList ⏎ preorder = fix (λf:Tree→NatList. λt:Tree. ⏎ if isleaf t then nil else ⏎ cons (label t) ⏎ (append (f (left t)) (f (right t)))); ⏎ ▶ preorder : Tree → NatList ⏎ t1 = node 1 leaf leaf; ⏎ t2 = node 2 leaf leaf; ⏎ t3 = node 3 t1 t2; ⏎ t4 = node 4 t3 t3; ⏎ l = preorder t4; ⏎ hd l; ⏎ ▶ 4 : Nat ⏎ hd (tl l); ⏎ ▶ 3 : Nat ⏎ hd (tl (tl l)); ⏎ ▶ 1 : Nat]
+
+[20.1.2] Solution:
+
+[DISPLAY fib = fix (λf: Nat→Nat→Stream. λm:Nat. λn:Nat. λ_:Unit. ⏎ {n, f n (plus m n)}) 0 1; ⏎ ▶ fib : Stream]
+
+[20.1.3] Solution:
+
+[DISPLAY Counter = µC. {get:Nat, inc:Unit→C, dec:Unit→C, ⏎ reset:Unit→C, backup:Unit→C}; ⏎ c = let create = ⏎ fix (λcr: {x:Nat,b:Nat}→Counter. λs: {x:Nat,b:Nat}. ⏎ {get | = s.x, ⏎ inc | = λ_:Unit. cr {x=succ(s.x),b=s.b}, ⏎ dec | = λ_:Unit. cr {x=pred(s.x),b=s.b}, ⏎ backup = λ_:Unit. cr {x=s.x,b=s.x}, ⏎ reset | = λ_:Unit. cr {x=s.b,b=s.b} | }) ⏎ in create {x=0,b=0}; ⏎ ▶ c : Counter]
+
+[20.1.4] Solution:
+
+[DISPLAY D = µX. <nat:Nat, bool:Bool, fn:X→X>; ⏎ lam = λf:D→D. <fn=f> as D; ⏎ ap = λf:D. λa:D. ⏎ case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <bool=b> ⇒ divergeD unit ⏎ | <fn=f> ⇒ f a; ⏎ ifd = λb:D. λt:D. λe:D. ⏎ case b of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <bool=b> ⇒ (if b then t else e) ⏎ | <fn=f> ⇒ divergeD unit; ⏎ tru = <bool=true> as D; ⏎ fls = <bool=false> as D; ⏎ ifd fls one zro; ⏎ ▶ <nat=0> as D : D ⏎ ifd fls one fls; ⏎ ▶ <bool=false> as D : D]
+
+Readers who feel concerned about the fact that we can code ill-typed terms in this system should note that what we’ve done is to construct a data structure for representing the object language of untyped terms in the metalanguage of the simply typed lambda-calculus with recursive types. The fact that we can do this is no more surprising than the fact (which we’ve been using in the implementation chapters throughout the book) that we can represent terms of various typed and untyped lambda-calculi as data structures in ML.
+
+[20.1.5] Solution:
+
+[DISPLAY lam = λf:D→D. <fn=f> as D; ⏎ ap = λf:D. λa:D. case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <fn=f> ⇒ f a ⏎ | <rcd=r> ⇒ divergeD unit; ⏎ rcd = λfields:Nat→D. <rcd=fields> as D; ⏎ prj = λf:D. λn:Nat. case f of ⏎ <nat=n> ⇒ divergeD unit ⏎ | <fn=f> ⇒ divergeD unit ⏎ | <rcd=r> ⇒ r n; ⏎ myrcd = rcd (λn:Nat. if iszero 0 then zro ⏎ else if iszero (pred n) then one ⏎ else divergeD unit);]
+
+20.2.1 Solution: Here are some of the more interesting examples in iso-recursive form:
+
+[DISPLAY Hungry = µA. Nat → A; ⏎ f = fix (λf: Nat→Hungry. λn:Nat. fold [Hungry] f); ⏎ ff = fold [Hungry] f; ⏎ ff1 = (unfold [Hungry] ff) 0; ⏎ ff2 = (unfold [Hungry] ff1) 2; ⏎ fixT = ⏎ λf:T→T. ⏎ (λx:(µA.A→T). f ((unfold [µA.A→T] x) x)) ⏎ (fold [µA.A→T] (λx:(µA.A→T). f ((unfold [µA.A→T] x) x))); ⏎ D = µX. X→X; ⏎ lam = λf:D→D. fold [D] f; ⏎ ap = λf:D. λa:D. (unfold [D] f) a; ⏎ Counter = µC. {get:Nat, inc:Unit→C}; ⏎ c = let create = fix (λcr: {x:Nat}→Counter. λs: {x:Nat}. ⏎ fold [Counter] ⏎ {get = s.x, ⏎ inc = λ_:Unit. cr {x=succ(s.x)}}) ⏎ in create {x=0}; ⏎ c1 = (unfold [Counter] c).inc unit; ⏎ (unfold [Counter] c1).get;]
+
+[21.1.7] Solution:
+
+[DISPLAY E2(∅) | = | {a} | E2({a, b}) | = | {a, c} ⏎ E2({a}) | = | {a} | E2({a, c}) | = | {a, b} ⏎ E2({b}) | = | {a} | E2({b, c}) | = | {a, b} ⏎ E2({c}) | = | {a, b} | E2({a, b, c}) | = | {a, b, c}]
+
+The E2-closed sets are {a} and {a, b, c}. The E2-consistent sets are ∅, {a}, and {a, b, c}. The least fixed point of E2 is {a}. The greatest fixed point is {a, b, c}. 21.1.9 Solution: To prove the principle of ordinary induction on natural numbers, we proceed as follows. Define the generating function F ∈P(N) →P(N) by
+
+    F(X) = {0} ∪{i + 1 | i ∈ X}. Now, suppose we have a predicate (i.e., a set of numbers) P such that P(0) and such that P(i) implies P(i+1). Then, from the definition of F, it is easy to see that X ⊆ P implies F(X) ⊆ P, i.e., P is F-closed. By the induction principle, µF ⊆ P. But µF is the whole set of natural numbers (indeed, this can be taken as the definition of the set of natural numbers), so P(n) holds for all n ∈ N.
+
+    For lexicographic induction, define F ∈P(N × N) →P(N × N) to be
+
+    F(X) = {(m, n) | ∀(m′, n′) < (m, n), (m′, n′) ∈ X}. Now, suppose we have a predicate (i.e., a set of pairs of numbers) P such that, whenever P(m′, n′) for all (m′, n′) < (m, n), we also have P(m, n). As before, from the definition of F, it is easy to see that X ⊆ P implies F(X) ⊆ P, i.e., P is F-closed. By the induction principle, µF ⊆ P. To finish, we must check that µF is indeed the set of all pairs of numbers (this is the only subtle bit of the argument). This can be argued in two steps. First, we remark that N × N is F-closed (this is immediate from the definition of F). Second, we show that no proper subset of N × N is F-closed—i.e., N × N is the smallest F-closed set. To see this, suppose there were a smaller F-closed set Y, and let (m, n) be the smallest pair that does not belong to Y; by the definition of F, we see that F(Y)̸ ⊆ Y, i.e., Y is not closed—a contradiction. 21.2.2 Solution: Define a tree to be a partial function T ∈{1, 2}∗ ⇀ {→, × , Top} satisfying the following constraints:
+
+    • T(•) is defined;
+
+    • if T(π,σ) is defined then T(π) is defined. Note that occurrences of the symbols →, × ,Top in the nodes of a tree are completely unconstrained, e.g. a node with Top can have non-trivial children, etc. As in §21.2, we overload the symbols →, × , and Top to be also operators on trees.
+
+    The set of all trees is taken as the universe U. The generating function F is based on the familiar grammar for types:
+
+[DISPLAY F(X) | = | {Top} ⏎ ∪ | {T1 × T2 | T1, T2 ∈ X} ⏎ ∪ | {T1→T2 | T1, T2 ∈ X}.]
+
+    It can be seen from the definitions of T and U that T ⊆U, so it makes sense to compare the sets in the equations of interest, T = νF and Tf = µF. It remains to check that the equations are true.
+
+    T ⊆ νF follows by the principle of coinduction from the fact that T is F-consistent. To obtain νF ⊆T , we need to check, for any T ∈ νF, the two last conditions from Definition 21.2.1. This can be done by induction on the length of π.
+
+    µF ⊆Tf follows by the principle of induction from the fact that Tf is Fclosed. To obtain Tf ⊆ µF, we argue, by induction on the size of T, that T ∈Tf implies T ∈ µF. (The size of T ∈Tf can be defined as the length of the longest sequence π ∈{1, 2}∗ such that T(π) is defined.) 21.3.3 Solution: The pair (Top, Top × Top) is not in νS. To see this, just observe from the definition of S that this pair is not in S(X) for any X. So there is no S-consistent set containing this pair, and in particular νS (which is Sconsistent) does not contain it. 21.3.4 Solution: For an example of a pair of tree types that are related by νS but not by µS, we can take the pair (T, T) for any infinite type T. Consider the set pairs R = {(T(π), T(π)) | π ∈{1, 2}∗}. An examination of the definition of S easily gives R ⊆ S(R), and applying the principle of coinduction gives R ⊆ νS. Then (T, T) ∈ νS because (T, T) ∈ R. On the other hand, (T, T)̸ ∈ µS because µS relates only finite types—this can be established by taking R′ to be the set of all pairs of finite types and obtaining µS ⊆ R′ by the principle of induction.
+
+    There are no pairs (S, T) of finite types that are related by νSf , but not by µSf , because the two fixed points coincide. This follows from the fact that, for any S, T ∈Tf , (S, T) ∈ νSf implies (S, T) ∈ µSf . (Since T is a finite tree, the latter statement follows, in turn, be obtained by induction on T. One needs to consider the cases of T being Top, T1 × T2, T1→T2, inspect the definition of Sf , and use the equalities Sf (νSf ) = νSf and Sf (µSf ) = µSf .) 21.3.8 Solution: Begin by defining the identity relation on tree types: I = {(T, T) | T ∈T }. If we can show that I is S-consistent, then the coinduction principle will tell us that I ⊆ νS—that is, νS is reflexive. To show the S-consistency of I, consider an element (T, T) ∈ I, and proceed by cases on the form of T. First, suppose T = Top. Then (T, T) = (Top, Top), which is in S(I) by definition. Suppose, next, that T = T1 × T2. Then, since (T1, T1), (T2, T2) ∈ I, the definition of S gives (T1 × T2, T1 × T2) ∈ S(I). Similarly for T = T1→T2. 21.4.2 Solution: By the coinduction principle, it is enough to show that U × U is FTR-consistent, i.e., U × U ⊆ FTR(U × U). Suppose (x, y) ∈U × U. Pick any z ∈U. Then (x, z), (z, y) ∈U × U, and so, by the definition of FTR, also (x, y) ∈ FTR(U × U). 21.5.2 Solution: To check invertability, we just inspect the definitions of Sf and S and make sure that each set G(S,T) contains at most one element.
+
+    In the definitions of Sf and S each clause explicitly specifies the form of a supportable element and the contents of its support set, so writing down supportSf and supportS is easy. (Compare with the support function for Sm in Definition 21.8.4.)
+
+[21.5.4] Solution:
+
+[RULE ] premises: (i ‖ a ‖ b ‖ c ‖ b ‖ d ‖ e ‖ f ‖ g ‖ g)  conclusion: (h ‖ a ‖ d ‖ e ‖ b ‖ c ‖ f ‖ g)
+
+21.5.6 Solution: No, an x ∈ νF \ µF does not have to lead to a cycle in the support graph: it can also lead to an infinite chain. For example, consider F ∈P(N) → P(N) defined by F(X) = {0} ∪{n | n + 1 ∈ X}. Then µF = {0} and νF = N. Also, for any n ∈ νF \ µF, that is for any n > 0, support(n) = {n + 1}, generating an infinite chain. 21.5.13 Solution: First, consider partial correctness. The proof for each part proceeds by induction on the recursive structure of a run of the algorithm: 1. From the definition of lfp, it is easy to see that there are two cases where
+
+    lfp(X) can return true. If lfp(X) = true because X = ∅, we have X ⊆ µF
+
+    trivially. On the other hand, if lfp(X) = true because lfp(support(X)) =
+
+    true, then, by the induction hypothesis, support(X) ⊆ µF, from which
+
+    Lemma 21.5.8 yields X ⊆ µF. 2. If lfp(X) = false because support(X) ↑, then X̸ ⊆ µF by Lemma 21.5.8.
+
+    Otherwise, lfp(X) = false because lfp(support(X)) = false, and, by the
+
+    induction hypothesis, support(X)̸ ⊆ µF. By Lemma 21.5.8, X̸ ⊆ µF. Next, we want to characterize the generating functions F for which lfp is guaranteed to terminate on all finite inputs. For this, some new terminology is helpful. Given a finite-state generating function F ∈P(U) →P(U), the partial function heightF ∈U ⇀ N (or just height) is the least partial function satisfying the following condition:
+
+[DISPLAY  ⏎ 0 | if support(x) = ∅ ⏎ height(x) = | 0 | if support(x) ↑ ⏎  ⏎ 1 + max{height(y) | y ∈ support(x)} | if support(x) ≠ ∅]
+
+(Note that height(x) is undefined if x either participates in a reachability cycle itself or depends on an element from a cycle.) A generating function F is said to be finite height if heightF is a total function. It is easy to check that, if y ∈ support(x) and both height(x) and height(y) are defined, then height(y) < height(x).
+
+    Now, if F is finite state and finite height, then lfp(X) terminates for any finite input set X ⊆U. To see this, observe that, since F is finite state, for every recursive call lfp(Y) descended from the original call lfp(X), the set Y is finite. Since F is finite height, h(Y) = max{height(y) | y ∈ Y} is well defined. Since h(Y) decreases with each recursive call and is always non-negative, it serves as a termination measure for lfp. 21.8.5 Solution: The definition of Sd is the same as that of Sm, except that the last clause does not contain the conditions T ≠ µX.T1 and T ≠ Top. To see that Sd is not invertible, observe that the set G(µX.Top,µY.Top) contains two generating sets, {(Top, µY.Top)} and {(µX.Top, Top)} (compare the contents of this set for the function Sm).
+
+    Because all the clauses of Sd and Sm are the same, except the last, and the last clause of Sm is a restriction of the last clause of Sd, the inclusion νSm ⊆ νSd is obvious. The other inclusion, νSd ⊆ νSm, can be proved using the principle of coinduction together with the following lemma, which establishes that νSd is Sm-consistent. A.17 Lemma: For any two µ-types S, T, if (S, T) ∈ νSd, then (S, T) ∈ Sm(νSd). □ Proof sketch: By lexicographic induction on (n, k), where k = µ-height(S) and n = µ-height(T). This induction verifies the informal idea that any derivation of (S, T) ∈ νSd can be transformed into another derivation of the same fact, that also happens to be a derivation of (S, T) ∈ νSm. The restrictions in the rule of left µ-folding dictate that the transformed derivation has the property that every sequence of applications of µ-folding rules starts with a sequence of left µ-foldings, which are then followed by a sequence of right µ-foldings. □
+
+[21.9.2] Solution:
+
+[RULE ] premises: (S ⊑ T1 ‖ S ⊑ T2 ; T ⊑ T ‖ S ⊑ T1 × T2 ‖ S ⊑ T1 × T2 ; S ⊑ T1 ‖ S ⊑ T2 ‖ S ⊑ [X , µX.T]T)  conclusion: (S ⊑ T1→T2 ‖ S ⊑ T1→T2 ‖ S ⊑ µX.T)
+
+(Note, as a point of interest, that the generating function TD differs from the generating functions we have considered throughout this chapter: it is not invertible. For example, B ⊑ A × B→B × C is supported by the two sets {B ⊑ A × B} and {B ⊑ B × C}, neither of which is a subset of the other.) 21.9.7 Solution: All the rules for BU are the same as the rules for TD given in the solution of Exercise 21.9.2, except the rule for types starting with a µ binder:
+
+[RULE ] premises: (S ⪯ T)  conclusion: ([X , µX.T]S ⪯ µX.T)
+
+21.11.1 Solution: There are lots. A trivial example is µX.T and [X , µX.T]T for just about any T. A more interesting one is µX. Nat × (Nat × X) and µX. Nat × X. 22.3.9 Solution: Here are the main algorithmic constraint generation rules:
+
+[RULE (CT-App)] premises: ()  conclusion: (Γ(x) = T ; Γ ⊢F x : T |F {} ; Γ, x:T ⊢ t : T ‖ | ‖ C ‖ x̸ ∈ dom(Γ) ; 1 ‖ F ‖ 2 ‖ 2 ‖ F′ ; F ‖ 1 ‖ 2 ‖ 1 ‖ 2 ‖ F′ ; Γ ⊢ λx:T .t : T →T ‖ | ‖ C ; Γ ⊢ t : T ‖ | ‖ C ‖ Γ ⊢ ‖ t : T ‖ | ‖ C ‖ F′′ = X, F′′′ ; F ‖ 1 ‖ 1 ‖ F′ ‖ 1 ‖ F′ ‖ 2 ‖ 2 ‖ F′′ ‖ 2 ; F ‖ 1 2 ‖ F′′′ ‖ 1 ‖ 2 ‖ 1 ‖ 2)
+
+The remaining rules are similar. The equivalence of the original rules and the algorithmic presentation can be stated as follows:
+
+[DISPLAY 1. (Soundness) If Γ ⊢ t : T | | C and the variables mentioned in Γ and t ⏎ F | F′ ⏎ do not appear in F, then Γ ⊢ t : T | | C. ⏎ F\F′ ⏎ 2. (Completeness) If Γ ⊢ t : T |X C, then there is some permutation F of ⏎ the names in X such that Γ ⊢F t : T |∅ C.]
+
+Both parts are proved by straightforward induction on derivations. For the application case in part 1, the following lemma is useful:
+
+    If the type variables mentioned in Γ and t do not appear in F and if
+
+[DISPLAY Γ ⊢ t : T | | C, then the type variables mentioned in T and C do not ⏎ F | F′]
+
+    appear in F \ F′. For the corresponding case in part 2, the following lemma is used:
+
+[DISPLAY If Γ ⊢ t : T | | C, then Γ ⊢ | t : T | | C, where G is any sequence ⏎ F | F′ | F,G | F′,G]
+
+    of fresh variable names. 22.3.10 Solution: Representing constraint sets as lists of pairs of types, the constraint generation algorithm is a direct transcription of the inference rules given in the solution to 22.3.9.
+
+[RULE ] premises: (| TmApp(fi,t1,t2) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; let (tyT2,nextuvar2,constr2) = recon ctx nextuvar1 t2 in ; let NextUVar(tyX,nextuvar’) = nextuvar2() in ; let newconstr = [(tyT1,TyArr(tyT2,TyId(tyX)))] in ; ((TyId(tyX)), nextuvar’, ; List.concat [newconstr; constr1; constr2]) ; | TmZero(fi) → (TyNat, nextuvar, []) ; | TmSucc(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyNat, nextuvar1, (tyT1,TyNat)::constr1) ; | TmPred(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyNat, nextuvar1, (tyT1,TyNat)::constr1) ; | TmIsZero(fi,t1) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; (TyBool, nextuvar1, (tyT1,TyNat)::constr1) ; | TmTrue(fi) → (TyBool, nextuvar, []) ; | TmFalse(fi) → (TyBool, nextuvar, []) ; | TmIf(fi,t1,t2,t3) → ; let (tyT1,nextuvar1,constr1) = recon ctx nextuvar t1 in ; let (tyT2,nextuvar2,constr2) = recon ctx nextuvar1 t2 in ; let (tyT3,nextuvar3,constr3) = recon ctx nextuvar2 t3 in ; let newconstr = [(tyT1,TyBool); (tyT2,tyT3)] in ; (tyT3, nextuvar3, ; List.concat [newconstr; constr1; constr2; constr3]))  conclusion: (let rec recon ctx nextuvar t = match t with ; TmVar(fi,i,_) → ; let tyT = getTypeFromContext fi ctx i in ; (tyT, nextuvar, []) ; | TmAbs(fi, x, tyT1, t2) → ; let ctx’ = addbinding ctx x (VarBind(tyT1)) in ; let (tyT2,nextuvar2,constr2) = recon ctx’ nextuvar t2 in ; (TyArr(tyT1, tyT2), nextuvar2, constr2))
+
+22.3.11 Solution: A constraint generation rule for fix expressions can be derived straightforwardly from the typing rule T-Fix in Figure 11-12.
+
+[RULE (CT-Fix)] premises: ()  conclusion: (Γ ⊢ t1 : T1 |X1 C1 ‖ X not mentioned in X1, Γ, or t1)
+
+This rule reconstructs t1’s type (calling it T1), makes sure that T1 has the form X→X for some fresh X, and yields X as the type of fix t1.
+
+    A constraint generation rule for letrec expressions can in turn be derived from this one, together with the definition of letrec as a derived form.
+
+[22.4.3] Solution:
+
+    {X = Nat, Y = X→X} [X , Nat, Y , Nat→Nat]
+
+[DISPLAY {Nat→Nat = X→Y} | [X , Nat, Y , Nat]]
+
+    {X→Y = Y→Z, Z = U→W} [X , U→W, Y , U→W, Z , U→W]
+
+[DISPLAY {Nat = Nat→Y} | Not unifiable ⏎ {Y = Nat→Y} | Not unifiable ⏎ { } | [ ]]
+
+22.4.6 Solution: The main data structure needed for this exercise is a representation of substitutions. There are many alternatives; a simple one is to reuse the constr datatype from Exercise 22.3.10: a substitution is just a constraint set, all of whose left-hand sides are unification variables. If we define a function substinty that performs substitution of a type for a single type variable
+
+[DISPLAY let substinty tyX tyT tyS = ⏎ let rec f tyS = match tyS with ⏎ TyArr(tyS1,tyS2) → TyArr(f tyS1, f tyS2) ⏎ | TyNat → TyNat ⏎ | TyBool → TyBool ⏎ | TyId(s) → if s=tyX then tyT else TyId(s) ⏎ in f tyS]
+
+then application of a whole substitution to a type can be defined as follows:
+

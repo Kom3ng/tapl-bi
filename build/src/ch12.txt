@@ -1,0 +1,92 @@
+# CHAPTER 12: Normalization
+
+In this chapter, we consider another fundamental theoretical property of the pure simply typed lambda-calculus: the fact that the evaluation of a welltyped program is guaranteed to halt in a finite number of steps—i.e., every well-typed term is normalizable.
+
+    Unlike the type-safety properties we have considered so far, the normalization property does not extend to full-blown programming languages, because these languages nearly always extend the simply typed lambda-calculus with constructs such as general recursion (§11.11) or recursive types (Chapter 20) that can be used to write nonterminating programs. However, the issue of normalization will reappear at the level of types when we discuss the metatheory of System Fω in §30-3: in this system, the language of types effectively contains a copy of the simply typed lambda-calculus, and the termination of the typechecking algorithm will hinge on the fact that a “normalization” operation on type expressions is guaranteed to terminate.
+
+    Another reason for studying normalization proofs is that they are some of the most beautiful—and mind-blowing—mathematics to be found in the type theory literature, often (as here) involving the fundamental proof technique of logical relations.
+
+    Some readers may prefer to skip this chapter on a first reading; doing so will not cause any problems in later chapters. (A full table of chapter dependencies appears on page xvi.)
+
+## SECTION 12.1 Normalization for Simple Types
+
+The calculus we shall consider here is the simply typed lambda-calculus over a single base type A. Normalization for this calculus is not entirely trivial to prove, since each reduction of a term can duplicate redexes in subterms. 12.1.1 Exercise [«]: Where do we fail if we attempt to prove normalization by a
+
+[DISPLAY straightforward induction on the size of a well-typed term? | □]
+
+    The key issue here (as in many proofs by induction) is finding a strong enough induction hypothesis. To this end, we begin by defining, for each type T, a set RT of closed terms of type T. We regard these sets as predicates and write RT(t) for t ∈ RT.
+
+[12.1.2] Definition:
+
+    • RA(t) iff t halts.
+
+[DISPLAY • RT1→T2(t) iff t halts and, whenever RT1(s), we have RT2(t s). | □]
+
+    This definition gives us the strengthened induction hypothesis that we need. Our primary goal is to show that all programs—i.e., all closed terms of base type—halt. But closed terms of base type can contain subterms of functional type, so we need to know something about these as well. Moreover, it is not enough to know that these subterms halt, because the application of a normalized function to a normalized argument involves a substitution, which may enable more evaluation steps. So we need a stronger condition for terms of functional type: not only should they halt themselves, but, when applied to halting arguments, they should yield halting results.
+
+    The form of Definition 12.1.2 is characteristic of the logical relations proof technique. (Since we are just dealing with unary relations here, we should more properly say logical predicates.) If we want to prove some property P of all closed terms of type A, we proceed by proving, by induction on types, that all terms of type A possess property P, all terms of type A→A preserve property P, all terms of type (A→A)→(A→A) preserve the property of preserving property P, and so on. We do this by defining a family of predicates, indexed by types. For the base type A, the predicate is just P. For functional types, it says that the function should map values satisfying the predicate at the input type to values satisfying the predicate at the output type.
+
+    We use this definition to carry out the proof of normalization in two steps. First, we observe that every element of every set RT is normalizable. Then we show that every well-typed term of type T is an element of RT.
+
+    The first step is immediate from the definition of RT:
+
+[12.1.3] Lemma: If RT(t), then t halts. □
+
+    The second step is broken into two lemmas. First, we remark that membership in RT is invariant under evaluation.
+
+[DISPLAY 12.1.4 | Lemma: If t : T and t→ t′, then RT(t) iff RT(t′). | □]
+
+Proof: By induction on the structure of the type T. Note, first, that it is clear that t halts iff t′ does. If T = A, there is nothing more to show. Suppose, on the other hand, that T = T1→T2 for some T1 and T2. For the “only if”
+
+[DISPLAY direction ( =⇒) suppose that RT(t) and that RT1(s) for some arbitrary s : T1.]
+
+By definition we have RT2(t s). But t s→ t′ s, from which the induction hypothesis for type T2 gives us RT2(t′ s). Since this holds for an arbitrary s, the definition of RT gives us RT(t′). The argument for the “if” direction (⇐= )
+
+[DISPLAY is analogous. | □]
+
+    Next, we want to show that every term of type T belongs to RT. Here, the induction will be on typing derivations (it would be surprising to see a proof about well-typed terms that did not somewhere involve induction on typing derivations!). The only technical difficulty here is in dealing with the λ-abstraction case. Since we are arguing by induction, the demonstration that a term λx:T1.t2 belongs to RT1→T2 should involve applying the induction hypothesis to show that t2 belongs to RT2. But RT2 is defined to be a set of closed terms, while t2 may contain x free, so this does not make sense.
+
+    This problem is resolved by using a standard trick to suitably generalize the induction hypothesis: instead of proving a statement involving a closed term, we generalize it to cover all closed instances of an open term t.
+
+[DISPLAY 12.1.5 | Lemma: If x1:T1, . . . , xn:Tn ⊢ t : T and v1 . . . , vn are closed values of types ⏎ T1...Tn with RTi(vi) for each i, then RT([x1 , v1] · · · [xn , vn]t). | □ ⏎ Proof: By induction on a derivation of x1:T1, . . . , xn:Tn ⊢ t : T. (The most]
+
+interesting case is the one for abstraction.) Case T-Var: t = xi T = Ti Immediate.
+
+[DISPLAY Case T-Abs: | t = λx:S1.s2 | x1:T1, . . . , xn:Tn, x:S1 ⊢ s2 : S2 ⏎ T = S1→S2]
+
+Obviously, [x1 , v1] · · · [xn , vn]t evaluates to a value, since it is a value already. What remains to show is that RS2(([x1 , v1] · · · [xn , vn]t) s) for
+
+[DISPLAY any s : S1 such that RS1(s). So suppose s is such a term. By Lemma 12.1.3,]
+
+we have s→∗ v for some v. By Lemma 12.1.4, RS1(v). Now, by the induction hypothesis, RS2([x1 , v1] · · · [xn , vn][x , v]s2). But
+
+[DISPLAY (λx:S1. [x1 , v1] · · · [xn , vn]s2) s ⏎ →∗ | [x1 , v1] · · · [xn , vn][x , v]s2,]
+
+from which Lemma 12.1.4 gives us
+
+    RS2((λx:S1. [x1 , v1] · · · [xn , vn]s2) s), that is, RS2((([x1 , v1] · · · [xn , vn](λx:S1. s2)) s). Since s was chosen arbitrarily, the definition of RS1→S2 gives us
+
+    RS1→S2([x1 , v1] · · · [xn , vn](λx:S1. s2)). Case T-App: t = t1 t2
+
+[DISPLAY x1:T1, . . . , xn:Tn ⊢ t1 : T11→T12 ⏎ x1:T1, . . . , xn:Tn ⊢ t2 : T11 ⏎ T = T12]
+
+The induction hypothesis gives us RT11→T12([x1 , v1] · · · [xn , vn]t1) and RT11([x1 , v1] · · · [xn , vn]t2). By the definition of RT11→T12,
+
+    RT12(([x1 , v1] · · · [xn , vn]t1) ([x1 , v1] · · · [xn , vn]t2)),
+
+[DISPLAY i.e., RT12([x1 , v1] · · · [xn , vn](t1 t2)),. | □]
+
+    We now obtain the normalization property as a corollary, simply by taking the term t to be closed in Lemma 12.1.5 and then recalling that all the elements of RT are normalizing, for every T.
+
+[DISPLAY 12.1.6 | Theorem [Normalization]: If ⊢ t : T, then t is normalizable. | □]
+
+Proof: RT(t) by Lemma 12.1.5; t is therefore normalizable by Lemma 12.1.3. □ 12.1.7 Exercise [Recommended, «««]: Extend the proof technique from this chapter to show that the simply typed lambda-calculus remains normalizing when
+
+[DISPLAY extended with booleans (Figure 3-1) and products (Figure 11-5). | □]
+
+## SECTION 12.2 Notes
+
+Normalization properties are most commonly formulated in the theoretical literature as strong normalization for calculi with full (non-deterministic) beta-reduction. The standard proof method was invented by Tait (1967), generalized to System F (cf. Chapter 23) by Girard (1972, 1989), and later simplified by Tait (1975). The presentation used here is an adaptation of Tait’s method to the call-by-value setting, due to Martin Hofmann (private communication). The classical references on the logical relations proof technique are Howard (1973), Tait (1967), Friedman (1975), Plotkin (1973, 1980), and Statman (1982, 1985a, 1985b). It is also discussed in many texts on semantics, for example those by Mitchell (1996) and Gunter (1992).
+
+    Tait’s strong normalization proof corresponds exactly to an algorithm for evaluating simply typed terms, known as normalization by evaluation or typedirected partial evaluation (Berger, 1993; Danvy, 1998); also see Berger and Schwichtenberg (1991), Filinski (1999), Filinski (2001), Reynolds (1998a).
+

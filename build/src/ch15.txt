@@ -1,0 +1,562 @@
+# CHAPTER 15: Subtyping
+
+We have spent the last several chapters studying the typing behavior of a variety of language features within the framework of the simply typed lambdacalculus. This chapter addresses a more fundamental extension: subtyping (sometimes called subtype polymorphism). Unlike the features we have studied up to now, which could be formulated more or less orthogonally to each other, subtyping is a cross-cutting extension, interacting with most other language features in non-trivial ways.
+
+    Subtyping is characteristically found in object-oriented languages and is often considered an essential feature of the object-oriented style. We will explore this connection in detail in Chapter 18; for now, though, we present subtyping in a more economical setting with just functions and records, where most of the interesting issues already appear. §15.5 discusses the combination of subtyping with some of the other features we have seen in previous chapters. In the final section (15.6) we consider a more refined semantics for subtyping, in which the use of suptyping corresponds to the insertion of run-time coercions.
+
+## SECTION 15.1 Subsumption
+
+Without subtyping, the rules of the simply typed lambda-calculus can be annoyingly rigid. The type system’s insistence that argument types exactly match the domain types of functions will lead the typechecker to reject many programs that, to the programmer, seem obviously well-behaved. For example, recall the typing rule for function application:
+
+[RULE (T-App)] premises: ()  conclusion: (Γ ⊢ t1 : T11→T12 ‖ Γ ⊢ t2 : T11)
+
+According to this rule, the well-behaved term
+
+[DISPLAY (λr:{x:Nat}. r.x) {x=0,y=1}]
+
+is not typable, since the type of the argument is {x:Nat,y:Nat}, whereas the function accepts {x:Nat}. But, clearly, the function just requires that its argument is a record with a field x; it doesn’t care what other fields the argument may or may not have. Moreover, we can see this from the type of the function—we don’t need to look at its body to verify that it doesn’t use any fields besides x. It is always safe to pass an argument of type {x:Nat,y:Nat} to a function that expects type {x:Nat}.
+
+    The goal of subtyping is to refine the typing rules so that they can accept terms like the one above. We accomplish this by formalizing the intuition that some types are more informative than others: we say that S is a subtype of T,
+
+[DISPLAY written S <: T, to mean that any term of type S can safely be used in a context]
+
+where a term of type T is expected. This view of subtyping is often called the principle of safe substitution.
+
+[DISPLAY A simpler intuition is to read S <: T as “every value described by S is also]
+
+described by T,” that is, “the elements of S are a subset of the elements of T.” We shall see in §15.6 that other, more refined, interpretations of subtyping are sometimes useful, but this subset semantics suffices for most purposes.
+
+    The bridge between the typing relation and this subtype relation is provided by adding a new typing rule—the so-called rule of subsumption:
+
+[RULE (T-Sub)] premises: (Γ ⊢ t : S ‖ S <: T)  conclusion: (This rule tells us that, if S <: T, then every element t of S is also an element of ; T. For example, if we define the subtype relation so that {x:Nat,y:Nat} <: ; {x:Nat}, then we can use rule T-Sub to derive ⊢ {x=0,y=1} : {x:Nat},)
+
+which is what we need to make our motivating example typecheck.
+
+## SECTION 15.2 The Subtype Relation
+
+The subtype relation is formalized as a collection of inference rules for de-
+
+[DISPLAY riving statements of the form S <: T, pronounced “S is a subtype of T” (or “T]
+
+is a supertype of S”). We consider each form of type (function types, record types, etc.) separately; for each one, we introduce one or more rules formalizing situations when it is safe to allow elements of one type of this form to be used where another is expected.
+
+    Before we get to the rules for particular type constructors, we make two general stipulations: first, that subtyping should be reflexive,
+
+[DISPLAY S <: S]
+
+and second, that it should be transitive:
+
+[RULE (S-Trans)] premises: ()  conclusion: (S <: U ‖ U <: T)
+
+These rules follow directly from the intuition of safe substitution.
+
+    Now, for record types, we have already seen that we want to consider the type S = {k1:S1...km:Sm} to be a subtype of T = {l1:T1...ln:Tn} if T has fewer fields than S. In particular, it is safe to “forget” some fields at the end of a record type. The so-called width subtyping rule captures this intuition:
+
+[DISPLAY  <: ⏎ {li:Ti i∈1..n+k} |  {li:Ti i∈1..n}]
+
+It may seem surprising that the “smaller” type—the subtype—is the one with more fields. The easiest way to understand this is to adopt a more liberal view of record types than we did in §11.8, regarding a record type {x:Nat} as describing “the set of all records with at least a field x of type Nat.” Values like {x=3} and {x=5} are elements of this type, and so are values like {x=3,y=100} and {x=3,a=true,b=true}. Similarly, the record type {x:Nat, y:Nat} describes records with at least the fields x and y, both of type Nat. Values like {x=3,y=100} and {x=3,y=100,z=true} are members of this type, but {x=3} is not, and neither is {x=3,a=true,b=true}. Thus, the set of values belonging to the second type is a proper subset of the set belonging to the first type. A longer record constitutes a more demanding—i.e., more informative—specification, and so describes a smaller set of values.
+
+    The width subtyping rule applies only to record types where the common fields are identical. It is also safe to allow the types of individual fields to vary, as long as the types of each corresponding field in the two records are in the subtype relation. The depth subtyping rule expresses this intuition:
+
+[RULE (S-RcdDepth)] premises: (for each i ‖ Si <: Ti)  conclusion: ({li:Si i∈1..n} ‖  {li:Ti i∈1..n})
+
+    The following subtyping derivation uses S-RcdWidth and S-RcdDepth together to show that the nested record type {x:{a:Nat,b:Nat},y:{m:Nat}} is a subtype of {x:{a:Nat},y:{}}:
+
+[RULE ] premises: (S-RcdWidth ‖ S-RcdWidth ; {a:Nat,b:Nat} <: {a:Nat} ‖ {m:Nat} <: {} ; S-RcdDepth)  conclusion: ({x:{a:Nat,b:Nat},y:{m:Nat}} <: {x:{a:Nat},y:{}})
+
+If we want to use S-RcdDepth to refine the type of just a single record field (instead of refining every field, as we did in the example above), we can use S-Refl to obtain trivial subtyping derivations for the other fields.
+
+[RULE ] premises: (S-RcdWidth ‖ S-Refl ; {a:Nat,b:Nat} <: {a:Nat} ‖ {m:Nat} <: {m:Nat} ; S-RcdDepth)  conclusion: ({x:{a:Nat,b:Nat},y:{m:Nat}} <: {x:{a:Nat},y:{m:Nat}})
+
+We can also use the transitivity rule, S-Trans, to combine width and depth subtyping. For example, we can obtain a supertype by promoting the type of one field while dropping another:
+
+[RULE ] premises: (S-RcdWidth ; {a:Nat,b:Nat} ; <: {a:Nat} ; S-RcdWidth ‖ S-RcdDepth ; {x:{a:Nat,b:Nat},y:{m:Nat}} ‖ {x:{a:Nat,b:Nat}} ; <: {x:{a:Nat,b:Nat}} ‖ <: {x:{a:Nat}} ; S-Trans)  conclusion: ({x:{a:Nat,b:Nat},y:{m:Nat}} <: {x:{a:Nat}})
+
+    Our final record subtyping rule arises from the observation that the order of fields in a record does not make any difference to how we can safely use it, since the only thing that we can do with records once we’ve built them—i.e., projecting their fields—is insensitive to the order of fields.
+
+[RULE (S-RcdPerm)] premises: ({kj:Sj j∈1..n} is a permutation of {li:Ti i∈1..n})  conclusion: ({kj:Sj j∈1..n} ‖  {li:Ti i∈1..n})
+
+For example, S-RcdPerm tells us that {c:Top,b:Bool,a:Nat} is a subtype of {a:Nat,b:Bool,c:Top}, and vice versa. (This implies that the subtype relation will not be anti-symmetric.)
+
+    S-RcdPerm can be used in combination with S-RcdWidth and S-Trans to drop fields from anywhere in a record type, not just at the end. 15.2.1 Exercise [«]: Draw a derivation showing that {x:Nat,y:Nat,z:Nat} is a
+
+[DISPLAY subtype of {y:Nat}. | □]
+
+    S-RcdWidth, S-RcdDepth, and S-RcdPerm each embody a different sort of flexibility in the use of records. For purposes of discussion, it is useful to present them as three separate rules. In particular, there are languages that allow some of them but not others; for example, most variants of Abadi and Cardelli’s object calculus (1996) omit width subtyping. However, for purposes of implementation it is more convenient to combine them into a single macrorule that does all three things at once. This rule is discussed in the next chapter (cf. page 211).
+
+    Since we are working in a higher-order language, where not only numbers and records but also functions can be passed as arguments to other functions, we must also give a subtyping rule for function types—i.e., we must specify under what circumstances it is safe to use a function of one type in a context where a different function type is expected.
+
+[RULE (S-Arrow)] premises: ()  conclusion: (T1 <: S1 ‖ S2 <: T2)
+
+Notice that the sense of the subtype relation is reversed (contravariant) for the argument types in the left-hand premise, while it runs in the same direction (covariant) for the result types as for the function types themselves. The intuition is that, if we have a function f of type S1→S2, then we know that f accepts elements of type S1; clearly, f will also accept elements of any subtype T1 of S1. The type of f also tells us that it returns elements of type S2; we can also view these results belonging to any supertype T2 of S2. That is, any function f of type S1→S2 can also be viewed as having type T1→T2.
+
+    An alternative view is that it is safe to allow a function of one type S1→S2 to be used in a context where another type T1→T2 is expected as long as none of the arguments that may be passed to the function in this context will surprise
+
+[DISPLAY it (T1 <: S1) and none of the results that it returns will surprise the context ⏎ (S2 <: T2).]
+
+    Finally, it is convenient to have a type that is a supertype of every type. We introduce a new type constant Top, plus a rule that makes Top a maximum element of the subtype relation.
+
+[DISPLAY S <: Top]
+
+§15.4 discusses the Top type further.
+
+    Formally, the subtype relation is the least relation closed under the rules we have given. For easy reference, Figures 15-1, 15-2, and 15-3 recapitulate the full definition of the simply typed lambda-calculus with records and subtyping, highlighting the syntactic forms and rules we have added in this chapter. Note that the presence of the reflexivity and transitivity rules means that the subtype relation is clearly a preorder; however, because of the record permutation rule, it is not a partial order: there are many pairs of distinct types where each is a subtype of the other.
+
+    To finish the discussion of the subtype relation, let us verify that the example at the beginning of the chapter now typechecks. Using the following abbreviations to avoid running offthe edge of the page,
+
+[DISPLAY def | def ⏎ f | = | λr:{x:Nat}. r.x | Rx | = | {x:Nat} ⏎ def | def ⏎ xy | = | {x=0,y=1} | Rxy | = | {x:Nat,y:Nat}]
+
+and assuming the usual typing rules for numeric constants, we can construct
+
+[RULE ] premises: (a derivation for the typing statement ⊢ f xy : Nat as follows: ; ⊢ 0 : Nat ‖ ⊢ 1 : Nat ; T-Rcd ‖ S-RcdWidth ; ... ‖  : ‖  <: ; ⊢ xy Rxy ‖ Rxy ‖  Rx ; T-Sub ; ⊢ f : Rx→Nat ‖ ⊢ xy : Rx ; T-App)  conclusion: (⊢ f xy : Nat)
+
+[→<:Top] Based on λ→ (9-1)
+
+[FIGURE Figure 15-1: Simply typed lambda-calculus with subtyping (λ<:)  (image: assets/fig/fig_p208_0.png)]
+
+[DISPLAY 15.2.2 | Exercise [«]: Is this the only derivation of the statement ⊢ f xy : Nat? | □]
+
+15.2.3 Exercise [«]: (1) How many different supertypes does {a:Top,b:Top} have? (2) Can you find an infinite descending chain in the subtype relation—that is, an infinite sequence of types S0, S1, etc. such that each Si+1 is a subtype of
+
+[DISPLAY Si? (3) What about an infinite ascending chain? | □]
+
+15.2.4 Exercise [«]: Is there a type that is a subtype of every other type? Is there an
+
+[DISPLAY arrow type that is a supertype of every other arrow type? | □]
+
+[→{}] Extends λ→ (9-1)
+
+[FIGURE Figure 15-2: Records (same as Figure 11-7)  (image: assets/fig/fig_p209_0.png)]
+
+[DISPLAY → {} <: | Extends λ<: (15-1) and simple record rules (15-2)]
+
+[FIGURE Figure 15-3: Records and subtyping  (image: assets/fig/fig_p209_1.png)]
+
+15.2.5 Exercise [««]: Suppose we extend the calculus with the product type constructor T1 × T2 described in §11.6. It is natural to add a subtyping rule
+
+[RULE (S-ProdDepth)] premises: ()  conclusion: (S1 <: T1 ‖ S2 <: T2)
+
+corresponding to S-RcdDepth for records. Would it be a good idea to add a width subtyping rule for products
+
+[DISPLAY T1 × T2 <: T1 ⏎ as well? | □]
+
+## SECTION 15.3 Properties of Subtyping and Typing
+
+Having decided on the definition of the lambda-calculus with subtyping, we now have some work to do to verify that it makes sense—in particular, that the preservation and progress theorems of the simply typed lambda-calculus continue to hold in the presence of subtyping. 15.3.1 Exercise [Recommended, ««]: Before reading on, try to predict where difficulties might arise. In particular, suppose we had made a mistake in defining the subtype relation and included a bogus subtyping rule in addition to those above. Which properties of the system can fail? On the other hand, suppose
+
+[DISPLAY we omit one of the subtyping rules—can any properties then break? | □]
+
+    We begin by recording one key property of the subtype relation—an analog of the inversion lemma for the typing relation in the simply typed lambdacalculus (Lemma 9.3.1). If we know that some type S is a subtype of an arrow type, then the subtyping inversion lemma tells us that S itself must be an arrow type; moreover, it tells us that the left-hand sides of the arrows must be (contravariantly) related, and so (covariantly) must the right-hand sides. Similar considerations apply when S is known to be a subtype of a record type: we know that S has more fields (S-RcdWidth) in some order (S-RcdPerm), and that the types of common fields are in the subtype relation (S-RcdDepth). 15.3.2 Lemma [Inversion of the subtype relation]:
+
+[DISPLAY 1. If S <: T1→T2, then S has the form S1→S2, with T1 <: S1 and S2 <: T2. ⏎ <:]
+
+2. If S {li:Ti i∈1..n}, then S has the form {kj:Sj j∈1..m}, with at least the
+
+[DISPLAY <: ⏎ { | ∈1 } | { | ∈1 } ⊆{ | ∈1 }]
+
+    labels li i ..n —i.e., li i ..n kj j ..m —and with Sj Ti for each com-
+
+[DISPLAY mon label li = kj. | □ ⏎ Proof: Exercise [Recommended, ««]. | □]
+
+    To prove that types are preserved during evaluation, we begin with an inversion lemma for the typing relation (cf. Lemma 9.3.1 for the simply typed lambda-calculus). Rather than stating the lemma in its most general form, we give here just the cases that are actually needed in the proof of the preservation theorem below. (The general form can be read offfrom the algorithmic subtype relation in the next chapter, Definition 16.2.2.)
+
+[15.3.3] Lemma:
+
+[DISPLAY 1. If Γ ⊢ λx:S1. s2 : T1→T2, then T1 <: S1 and Γ, x:S1 ⊢ s2 : T2. ⏎ Γ | : | Γ | : ⏎ ⊢ | ∈1 | ∈1 | { | ∈1 } ⊆{ | ∈1 } | ⊢]
+
+2. If {ka=sa a ..m} {li:Ti i ..n}, then li i ..n ka a ..m and sa
+
+[DISPLAY Ti for each common label ka = li. | □]
+
+Proof: Straightforward induction on typing derivations, using Lemma 15.3.2
+
+[DISPLAY for the T-Sub case. | □]
+
+    Next, we need a substitution lemma for the typing relation. The statement of this lemma is unchanged from the simply typed lambda-calculus (Lemma 9.3.8), and its proof is nearly identical.
+
+[DISPLAY 15.3.4 | Lemma [Substitution]: If Γ, x:S ⊢ t : T and Γ ⊢ s : S, then Γ ⊢ [x , s]t : ⏎ T. | □]
+
+Proof: By induction on typing derivations. We need new cases for T-Sub and for the record typing rules T-Rcd and T-Proj, making straightforward use of
+
+[DISPLAY the induction hypothesis. The rest is just like the proof of 9.3.8. | □]
+
+    Now, the preservation theorem has the same statement as before. Its proof, though, is somewhat complicated by subtyping at several points.
+
+[DISPLAY 15.3.5 | Theorem [Preservation]: If Γ ⊢ t : T and t→ t′, then Γ ⊢ t′ : T. | □]
+
+Proof: Straightforward induction on typing derivations. Most of the cases are similar to the proof of preservation for the simply typed lambda-calculus (9.3.9). We need new cases for the record typing rules and for subsumption. Case T-Var: t = x Can’t happen (there are no evaluation rules for variables). Case T-Abs: t = λx:T1.t2 Can’t happen (t is already a value).
+
+[DISPLAY Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | Γ ⊢ t2 : T11 | T = T12]
+
+From the evaluation rules in Figures 15-1 and 15-2, we see that there are three rules by which t→ t′ can be derived: E-App1, E-App2, and E-AppAbs. Proceed by cases.
+
+    Subcase E-App1: t1 → t′1 t′ = t′1 t2
+
+    The result follows from the induction hypothesis and T-App.
+
+    Subcase E-App2: t1 = v1 t2 → t′2 t′ = v1 t′2
+
+    Similar.
+
+    Subcase E-AppAbs: t1 = λx:S11. t12 t2 = v2 t′ = [x , v2]t12
+
+[DISPLAY By Lemma 15.3.3(1), T11 <: S11 and Γ, x:S11 ⊢ t12 : T12. By T-Sub, Γ ⊢ t2 : ⏎ S11. From this and the substitution lemma (15.3.4), we obtain Γ ⊢ t′ : T12. ⏎ Γ | : ⏎ T-Rcd |  = | ∈1 | ⊢ ⏎ Case | : | t |  {li=ti i ..n} | ti |  Ti | for each i ⏎  = | ∈1 ⏎ T |  {li:Ti i ..n}]
+
+The only evaluation rule whose left-hand side is a record is E-Rcd. From the premise of this rule, we see that tj → t′j for some field tj. The result follows from the induction hypothesis (applied to the corresponding assumption Γ ⊢
+
+[DISPLAY tj : Tj) and T-Rcd. ⏎ Γ | : ⏎ T-Proj |  = | ⊢ | ∈1 |  = ⏎ Case | : | t |  t1.lj | t1 {li:Ti i ..n} | T |  Tj]
+
+From the evaluation rules in Figures 15-1 and 15-2, we see that there are two rules by which t→ t′ can be derived: E-Proj, E-ProjRcd.
+
+    Subcase E-Proj: t1 → t′1 t′ = t′1.lj
+
+    The result follows from the induction hypothesis and T-Proj.
+
+[DISPLAY  E-ProjRcd | = | ∈1 | = | ′ = ⏎ Subcase | : | t1 |  {ka=va a ..m} | lj |  kb | t |  vb ⏎  Γ | : ⏎  { | ∈1 } ⊆{ | ∈1 } | ⊢]
+
+    By Lemma 15.3.3(2), we have li i ..n ka a ..m and va Ti for each
+
+[DISPLAY ka = li. In particular, Γ ⊢ vb : Tj, as desired. ⏎ Case T-Sub: | t : S | S <: T ⏎ By the induction hypothesis, Γ ⊢ t′ : S. By T-Sub, Γ ⊢ t : T. | □]
+
+    To prove that well-typed terms cannot get stuck, we begin (as in Chapter 9) with a canonical forms lemma, which tells us the possible shapes of values belonging to arrow and record types.
+
+[15.3.6] Lemma [Canonical Forms]: 1. If v is a closed value of type T1→T2, then v has the form λx:S1.t2. 2. If v is a closed value of type {li:Ti i∈1..n}, then v has the form {kj=vj a∈1..m},
+
+[DISPLAY { | ∈1 } ⊆{ | ∈1 } ⏎ with li i ..n | ka a ..m . | □ ⏎ Proof: Exercise [Recommended, «««]. | □]
+
+    The progress theorem and its proof are now quite close to what we saw in the simply typed lambda-calculus. Most of the burden of dealing with subtyping has been pushed into the canonical forms lemma, and only a few small changes are needed here. 15.3.7 Theorem [Progress]: If t is a closed, well-typed term, then either t is a value
+
+[DISPLAY or else there is some t′ with t→ t′. | □]
+
+Proof: By straightforward induction on typing derivations. The variable case cannot occur (because t is closed). The case for lambda-abstractions is immediate, since abstractions are values. The remaining cases are more interesting.
+
+[DISPLAY Case T-App: | t = t1 t2 | ⊢ t1 : T11→T12 | ⊢ t2 : T11 | T = T12]
+
+By the induction hypothesis, either t1 is a value or else it can make a step of evaluation; likewise t2. If t1 can take a step, then rule E-App1 applies to t. If t1 is a value and t2 can take a step, then rule E-App2 applies. Finally, if both t1 and t2 are values, then the canonical forms lemma (15.3.6) tells us that t1 has the form λx:S11.t12, so rule E-AppAbs applies to t.
+
+[DISPLAY : ⏎ T-Rcd |  = | ∈1 | ∈ | ⊢]
+
+Case : t {li=ti i ..n} for each i 1..n, ti Ti
+
+[DISPLAY  = | ∈1 ⏎ T |  {li:Ti i ..n}]
+
+By the induction hypothesis, each ti either is already a value or can make a step of evaluation. If all of them are values, then t is a value. On the other hand, if at least one can make a step, then rule E-Rcd applies to t.
+
+[DISPLAY : ⏎ T-Proj |  = | ⊢ | ∈1 |  = ⏎ Case | : | t |  t1.lj | t1 {li:Ti i ..n} | T |  Tj]
+
+By the induction hypothesis, either t1 is a value or it can make an evaluation step. If t1 can make a step, then (by E-Proj) so can t. If t1 is a value, then by the canonical forms lemma (15.3.6) t1 has the form {ka=vj a∈1..m}, with
+
+[DISPLAY : ⏎ { | ∈1 } ⊆{ | ∈1 } | ⊢ | =]
+
+li i ..n ka a ..m and with vj Ti for each li kj. In particular, lj is
+
+[DISPLAY ∈1 | E-ProjRcd ⏎ among the labels {ka a ..m} of t1, from which rule | tells us that t]
+
+itself can take an evaluation step.
+
+[DISPLAY Case T-Sub: | Γ ⊢ t : S | S <: T ⏎ The result follows directly from the induction hypothesis. | □]
+
+## SECTION 15.4 The Top and Bottom Types
+
+The maximal type Top is not a necessary part of the simply typed lambdacalculus with subtyping; it can be removed without damaging the properties of the system. However, it is included in most presentations, for several reasons. First, it corresponds to the type Object found in most object-oriented languages. Second, Top is a convenient technical device in more sophisticated systems combining subtyping and parametric polymorphism. For example, in System F<: (Chapters 26 and 28), the presence of Top allows us to recover ordinary unbounded quantification from bounded quantification, streamlining the system. Indeed, even records can be encoded in F<:, further streamlining the presentation (at least for purposes of formal study); this encoding critically depends on Top. Finally, since Top’s behavior is straightforward and it is often useful in examples, there is little reason not to keep it.
+
+    It is natural to ask whether we can also complete the subtype relation with a minimal element—a type Bot that is a subtype of every type. The answer is that we can: this extension is formalized in Figure 15-4.
+
+    The first thing to notice is that Bot is empty—there are no closed values
+
+[→<:Bot] Extends λ<: (15-1)
+
+[FIGURE Figure 15-4: Bottom type  (image: assets/fig/fig_p214_0.png)]
+
+of type Bot. If there were one, say v, then the subsumption rule plus S-Bot
+
+[DISPLAY would allow us to derive ⊢ v : Top→Top, from which the canonical forms]
+
+lemma (15.3.6, which still holds under the extension) tells us that v must have the form λx:S1.t2 for some S1 and t2. On the other hand, by subsumption,
+
+[DISPLAY we also have ⊢ v : {}, from which the canonical forms lemma tells us that v]
+
+must be a record. The syntax makes it clear that v cannot be both a function
+
+[DISPLAY and a record, and so assuming that ⊢ v : Bot has led us to a contradiction.]
+
+    The emptiness of Bot does not make it useless. On the contrary: Bot provides a very convenient way of expressing the fact that some operations (in particular, throwing an exception or invoking a continuation) are not intended to return. Giving such expressions the type Bot has two good effects: first, it signals to the programmer that no result is expected (since if the expression did return a result, it would be a value of type Bot); second, it signals to the typechecker that such an expression can safely be used in a context expecting any type of value. For example, if the exception-raising term error from Chapter 14 is given type Bot, then a term like
+
+[DISPLAY λx:T. ⏎ if <check that x is reasonable> then ⏎ <compute result> ⏎ else ⏎ error]
+
+will be well typed because, no matter what the type of the normal result is, the term error can always be given the same type by subsumption, so the two branches of the if are compatible, as required by T-If.
+
+    Unfortunately, the presence of Bot significantly complicates the problem of building a typechecker for the system. A simple typechecking algorithm for a language with subtyping needs to rely on inferences like “if an application t1 t2 is well typed, then t1 must have an arrow type.” In the presence of Bot, we must refine this to “if t1 t2 is well typed, then t1 must have either an arrow type or type Bot”; this point is expanded in §16.4. The complications are magnified further in systems with bounded quantification; see §28.8.
+
+    These complications show that adding Bot is a more serious step than adding Top. We shall omit it from the systems we consider in the remainder of the book.
+
+## SECTION 15.5 Subtyping and Other Features
+
+As we extend our simple calculus with subtyping toward a full-blown programming language, each new feature must be examined carefully to see how it interacts with subtyping. In this section we consider some of the features we have seen at this point. Later chapters will take up the (significantly more complex) interactions between subtyping and features such as parametric polymorphism (Chapters 26 and 28), recursive types (Chapters 20 and 21), and type operators (Chapter 31).
+
+[DISPLAY Ascription and Casting]
+
+The ascription operator t as T was introduced in §11.4 as a form of checked documentation, allowing the programmer to record in the text of the program the assertion that some subterm of a complex expression has some particular type. In the examples in this book, ascription is also used to control the way in which types are printed, forcing the typechecker to use a more readable abbreviated form instead of the type that it has actually calculated for a term.
+
+    In languages with subtyping such as Java and C++, ascription becomes quite a bit more interesting. It is often called casting in these languages, and is written (T)t. There are actually two quite different forms of casting—socalled up-casts and down-casts. The former are straightforward; the latter, which involve dynamic type-testing, require a significant extension.
+
+    Up-casts, in which a term is ascribed a supertype of the type that the typechecker would naturally assign it, are instances of the standard ascription operator. We give a term t and a type T at which we intend to “view” t. The typechecker verifies that T is indeed one of the types of t by attempting to build a derivation
+
+[RULE ] premises: (... ‖ ... ; Γ ⊢ t : S ‖ S <: T ; T-Sub ; Γ ⊢ t : T ; T-Ascribe)  conclusion: (Γ ⊢ t as T : T)
+
+using the “natural” typing of t, the subsumption rule T-Sub, and the ascription rule from §11.4:
+
+[RULE (T-Ascribe)] premises: ()  conclusion: (Γ ⊢ t1 : T)
+
+Up-casts can be viewed as a form of abstraction—a way of hiding the existence of some parts of a value so that they cannot be used in some surrounding context. For example, if t is a record (or, more generally, an object), then we can use an up-cast to hide some of its fields (methods).
+
+    A down-cast, on the other hand, allows us to assign types to terms that the typechecker cannot derive statically. To allow down-casts, we make a somewhat surprising change to the typing rule for as:
+
+[RULE (T-Downcast)] premises: ()  conclusion: (Γ ⊢ t1 : S)
+
+That is, we check that t1 is well typed (i.e., that it has some type S) and then assign it type T, without making any demand about the relation between S and T. For example, using down-casting we can write a function f that takes any argument whatsoever, casts it down to a record with an a field containing a number, and returns this number:
+
+[DISPLAY f = λ(x:Top) (x as {a:Nat}).a;]
+
+In effect, the programmer is saying to the typechecker, “I know (for reasons that are too complex to explain in terms of the typing rules) that f will always be applied to record arguments with numeric a fields; I want you to trust me on this one.”
+
+    Of course, blindly trusting such assertions will have a disastrous effect on the safety of our language: if the programmer somehow makes a mistake and applies f to a record that does not contain an a field, the results might (depending on the details of the compiler) be completely arbitrary! Instead, our motto should be “trust, but verify.” At compile time, the typechecker simply accepts the type given in the down-cast. However, it inserts a check that, at run time, will verify that the actual value does indeed have the type claimed. In other words, the evaluation rule for ascriptions should not just discard the annotation, as our original evaluation rule for ascriptions did,
+
+[DISPLAY v1 as T→ v1]
+
+but should first compare the actual (run-time) type of the value with the declared type:
+
+[RULE (E-Downcast)] premises: (⊢ v1 : T)  conclusion: (v1 as T→ v1)
+
+For example, if we apply the function f above to the argument {a=5,b=true},
+
+[DISPLAY then this rule will check (successfully) that ⊢ {a=5,b=true} : {a:Nat}. On]
+
+the other hand, if we apply f to {b=true}, then the E-Downcast rule will not apply and evaluation will get stuck at this point. This run-time check recovers the type preservation property.
+
+[15.5.1] Exercise [«« 3]: Prove this. □ Of course, we lose progress, since a well-typed program can certainly get stuck by attempting to evaluate a bad down-cast. Languages that provide down-casts normally address this in one of two ways: either by making a failed down-cast raise a dynamic exception that can be caught and handled by the program (cf. Chapter 14) or else by replacing the down-cast operator by a form of dynamic type test:
+
+[RULE (E-Typetest2)] premises: (Γ ⊢ t1 : S ‖ Γ, x:T ⊢ t2 : U ‖ Γ ⊢ t3 : U ; Γ ⊢ if t1 in T then x→t2 else t3 : U ; ⊢ v1 : T)  conclusion: (if v1 in T then x→t2 else t3 → [x , v1]t2 ; ⊢ v1 : T ; if v1 in T then x→t2 else t3 → t3)
+
+    Uses of down-casts are actually quite common in languages like Java. In particular, down-casts support a kind of “poor-man’s polymorphism.” For example, “collection classes” such as Set and List are monomorphic in Java: instead of providing a type List T (lists containing elements of type T) for every type T, Java provides just List, the type of lists whose elements belong to the maximal type Object. Since Object is a supertype of every other type of objects in Java, this means that lists may actually contain anything at all: when we want to add an element to a list, we simply use subsumption to promote its type to Object. However, when we take an element out of a list, all the typechecker knows about it is that it has type Object. This type does not warrant calling most of the methods of the object, since the type Object mentions only a few very generic methods for printing and such, which are shared by all Java objects. In order to do anything useful with it, we must first downcast it to some expected type T.
+
+    It has been argued—for example, by the designers of Pizza (Odersky and Wadler, 1997), GJ (Bracha, Odersky, Stoutamire, and Wadler, 1998), PolyJ (Myers, Bank, and Liskov, 1997), and NextGen (Cartwright and Steele, 1998)—that it is better to extend the Java type system with real polymorphism (cf. Chapter 23), which is both safer and more efficient than the down-cast idiom, requiring no run-time tests. On the other hand, such extensions add significant complexity to an already-large language, interacting with many other features of the language and type system (see Igarashi, Pierce, and Wadler, 1999, Igarashi, Pierce, and Wadler, 2001, for example); this fact supports a view that the down-cast idiom offers a reasonable pragmatic compromise between safety and complexity.
+
+    Down-casts also play a critical role in Java’s facilities for reflection. Using reflection, the programmer can tell the Java run-time system to dynamically load a bytecode file and create an instance of some class that it contains. Clearly, there is no way that the typechecker can statically predict the shape of the class that will be loaded at this point (the bytecode file can be obtained on demand from across the net, for example), so the best it can do is to assign the maximal type Object to the newly created instance. Again, in order to do anything useful, we must downcast the new object to some expected type T, handle the run-time exception that may result if the class provided by the bytecode file does not actually match this type, and then go ahead and use it with type T.
+
+    To close the discussion of down-casts, a note about implementation is in order. It seems, from the rules we have given, that including down-casts to a language involves adding all the machinery for typechecking to the runtime system. Worse, since values are typically represented differently at run time than inside the compiler (in particular, functions are compiled into bytecodes or native machine instructions), it appears that we will need to write a different typechecker for calculating the types needed in dynamic checks. To avoid this, real languages combine down-casts with type tags—single-word tags (similar in some ways to ML’s datatype constructors and the variant tags in §11.10) that capture a run-time “residue” of compile-time types and that are sufficient to perform dynamic subtype tests. Chapter 19 develops one instance of this mechanism in detail.
+
+[DISPLAY Variants]
+
+The subtyping rules for variants (cf. §11.10) are nearly identical to the ones for records; the only difference is that the width rule S-VariantWidth allows new variants to be added, not dropped, when moving from a subtype to a supertype. The intuition is that a tagged expression <l=t> belongs to a
+
+[DISPLAY ∈1 |  { }]
+
+variant type <li:Ti i ..n> if its label l is one of the possible labels li listed in the type; adding more labels to this set decreases the information it gives us
+
+[DISPLAY → <> <: | Extends λ<: (15-1) and simple variant rules (11-11)]
+
+[FIGURE Figure 15-5: Variants and subtyping  (image: assets/fig/fig_p219_0.png)]
+
+about its elements. A singleton variant type <l1:T1> tells us precisely what label its elements are tagged with; a two-variant type <l1:T1,l2:T2> tells us that its elements have either label l1 or label l2, etc. Conversely, when we use variant values, it is always in the context of a case statement, which must have one branch for each variant listed by the type—listing more variants just means forcing case statements to include some unnecessary extra branches.
+
+    Another consequence of combining subtyping and variants is that we can drop the annotation from the tagging construct, writing just <l=t> instead of <l=t> as <li:Ti i∈1..n>, as we did in §11.10, and changing the typing rule for tagging so that it assigns <l1=t1> the precise type <l1:T1>. We can then use subsumption plus S-VariantWidth to obtain any larger variant type.
+
+[DISPLAY Lists]
+
+We have seen a number of examples of covariant type constructors (records and variants, as well as function types, on their right-hand sides) and one contravariant constructor (arrow, on the left-hand side). The List constructor
+
+[DISPLAY is also covariant: if we have a list whose elements have type S1, and S1 <: T1,]
+
+then we can safely regard our list as having elements of type T1.
+
+[RULE (S-List)] premises: (References)  conclusion: (S1 <: T1 ; List S1 <: List T1)
+
+Not all type constructors are covariant or contravariant. The Ref constructor, for example, must be taken to be invariant in order to preserve type safety.
+
+[RULE (S-Ref)] premises: ()  conclusion: (S1 <: T1 ‖ T1 <: S1)
+
+For Ref S1 to be a subtype of Ref T1, we demand that S1 and T1 be equivalent under the subtype relation—each a subtype of the other. This gives us the flexibility to reorder the fields of records under a Ref constructor—for
+
+[DISPLAY example, Ref {a:Bool,b:Nat} <: Ref {b:Nat,a:Bool}—but nothing more.]
+
+    The reason for this very restrictive subtyping rule is that a value of type Ref T1 can be used in a given context in two different ways: for both reading (!) and writing (:=). When it is used for reading, the context expects to obtain a value of type T1, so if the reference actually yields a value of type S1 then we
+
+[DISPLAY need S1 <: T1 to avoid violating the context’s expectations. On the other hand,]
+
+if the same reference cell is used for writing, then the new value provided by the context will have type T1. If the actual type of the reference is Ref S1, then someone else may later read this value and use it as an S1; this will be
+
+[DISPLAY safe only if T1 <: S1.]
+
+15.5.2 Exercise [« 3]: (1) Write a short program that will fail with a run-time type error (i.e., its evaluation will get stuck) if the first premise of S-Ref is dropped. (2) Write another program that will fail if the second premise is dropped. □
+
+[DISPLAY Arrays]
+
+Clearly, the motivations behind the invariant subtyping rule for references also apply to arrays, since the operations on arrays include forms of both dereferencing and assignment.
+
+[RULE (S-Array)] premises: ()  conclusion: (S1 <: T1 ‖ T1 <: S1)
+
+Interestingly, Java actually permits covariant subtyping of arrays:
+
+[RULE (S-ArrayJava)] premises: (S1 <: T1)  conclusion: ((in Java syntax, S1[] <: T1[]). This feature was originally introduced to com-)
+
+pensate for the lack of parametric polymorphism in the typing of some basic operations such as copying parts of arrays, but is now generally considered a flaw in the language design, since it seriously affects the performance of programs involving arrays. The reason is that the unsound subtyping rule must be compensated with a run-time check on every assignment to any array, to make sure the value being written belongs to (a subtype of) the actual type of the elements of the array. 15.5.3 Exercise [««« 3]: Write a short Java program involving arrays that type-
+
+[DISPLAY checks but fails (by raising an ArrayStoreException) at run time. | □ ⏎ References Again]
+
+A more refined analysis of references, first explored by Reynolds in the language Forsythe (1988), can be obtained by introducing two new type constructors, Source and Sink. Intuitively, Source T is thought of as a capability to read values of type T from a cell (but which does not permit assignment), while Sink T is a capability to write to a cell. Ref T is a combination of these two capabilities, giving permission both to read and to write.
+
+    The typing rules for dereferencing and assignment (Figure 13-1) are modified so that they demand only the appropriate capability.
+
+[RULE (T-Assign)] premises: ()  conclusion: (Γ | Σ ⊢ t1 : Source T11 ; Γ | Σ ⊢ !t1 : T11 ; Γ | Σ ⊢ t1 : Sink T11 ‖ Γ | Σ ⊢ t2 : T11)
+
+Now, if we have only the capability to read values from a cell and if these values are guaranteed to have type S1, then it is safe to “downgrade” this to a capability to read values of type T1, as long as S1 is a subtype of T1. That is, the Source constructor is covariant.
+
+[RULE (S-Source)] premises: ()  conclusion: (S1 <: T1)
+
+Conversely, a capability to write values of type S1 to a given cell can be downgraded to a capability to write values of some smaller type T1: the Sink constructor is contravariant.
+
+[RULE (S-Sink)] premises: ()  conclusion: (T1 <: S1)
+
+Finally, we express the intuition that Ref T1 is a combination of read and write capabilities by two subtyping rules that permit a Ref to be downgraded to either a Source or a Sink.
+
+[DISPLAY Ref T1 <: Source T1 ⏎ Ref T1 <: Sink T1 ⏎ Channels]
+
+The same intuitions (and identical subtyping rules) form the basis for the treatment of channel types in recent concurrent programming languages such as Pict (Pierce and Turner, 2000; Pierce and Sangiorgi, 1993). The key observation is that, from the point of view of typing, a communication channel behaves exactly like a reference cell: it can be used for both reading and writing, and, since it is difficult to determine statically which reads correspond to which writes, the only simple way to ensure type safety is to require that all the values passed along the channel must belong to the same type. Now, if we pass someone only the capability to write to a given channel, then it is safe for them to pass this capability to someone else who promises to write values of a smaller type—the “output channel” type constructor is contravariant. Similarly, if we pass just the capability to read from a channel, then this capability can safely be downgraded to a capability for reading values of any larger type—the “input channel” constructor is covariant.
+
+[DISPLAY Base Types]
+
+In a full-blown language with a rich set of base types, it is often convenient to introduce primitive subtype relations among these types. For example, in many languages the boolean values true and false are actually represented by the numbers 1 and 0. We can, if we like, expose this fact to the programmer
+
+[DISPLAY by introducing a subtyping axiom Bool <: Nat. Now we can write compact]
+
+expressions like 5*b instead of if b then 5 else 0.
+
+## SECTION 15.6 Coercion Semantics for Subtyping
+
+Throughout this chapter, our intuition has been that subtyping is “semantically insignificant.” The presence of subtyping does not change the way programs are evaluated; rather, subtyping is just a way of obtaining additional flexibility in typing terms. This interpretation is simple and natural, but it carries some performance penalties—particularly for numerical calculations and for accessing record fields—that may not be acceptable in high-performance implementations. We sketch here an alternative coercion semantics and discuss some new issues that it, in its turn, raises. This section can be skipped if desired.
+
+[DISPLAY Problems with the Subset Semantics]
+
+As we saw in §15.5, it can be convenient to allow subtyping between different base types. But some “intuitively reasonable” inclusions between base types may have a detrimental effect on performance. For example, suppose
+
+[DISPLAY we introduce the axiom Int <: Float, so that integers can be used in floating-]
+
+point calculations without writing explicit coercions—allowing us to write, for example, 4.5 + 6 instead of 4.5 + intToFloat(6). Under the subset semantics, this implies that the set of integer values must literally be a subset of the set of floats. But, on most real machines, the concrete representations of integers and floats are entirely different: integers are usually represented in twos-complement form, while floats are divided up into mantissa, exponent, and sign, plus some special cases such as NaN (not-a-number).
+
+    To reconcile these representational differences with the subset semantics of subtyping, we can adopt a common tagged (or boxed) representation for numbers: an integer is represented as a machine integer plus a tag (either in a separate header word or in the high-order bits of the same word as the actual integer), and a float is represented as a machine float plus a different tag. The type Float then refers to the entire set of tagged numbers (floats and ints), while Int refers just to the tagged ints.
+
+    This scheme is not unreasonable: it corresponds to the representation strategy actually used in many modern language implementations, where the tag bits (or words) are also needed to support garbage collection. The downside is that every primitive operation on numbers must actually be implemented as a tag check on the arguments, a few instructions to unbox the primitive numbers, one instruction for the actual operation, and a couple of instructions for re-boxing the result. Clever compiler optimizations can eliminate some of this overhead, but, even with the best currently available techniques, it significantly degrades performance, especially in heavily numeric code such as graphical and scientific calculations.
+
+    A different performance problem arises when records are combined with subtyping—in particular, with the permutation rule. Our simple evaluation rule for field projection
+
+[DISPLAY ∈1 | → ⏎ {li=vi i ..n}.lj | vj]
+
+can be read as “search for lj among the labels of the record, and yield the associated value vj.” But, in a real implementation, we certainly do not want to perform a linear search at run time through the fields of the record to find the desired label. In a language without subtyping (or with subtyping but without the permutation rule), we can do much better: if the label lj appears third in the type of the record, then we know statically that all runtime values with this type will have lj as their third field, so at run time we do not need to look at the labels at all (in fact, we can omit them completely from the run-time representation, effectively compiling records into tuples). To obtain the value of the lj field, we generate an indirect load through a register pointing to the start of the record, with a constant offset of 3 words. The presence of the permutation rule foils this technique, since knowing that some record value belongs to a type where lj appears as the third field tells us nothing at all, now, about where the lj field is actually stored in the record. Again, clever optimizations and run-time tricks can palliate this problem, but in general field projection can require some form of search at run time.
+
+[DISPLAY Coercion Semantics]
+
+We can address both of these problems by adopting a different semantics, in which we “compile away” subtyping by replacing it with run-time coercions. If an Int is promoted to a Float during typechecking, for example, then at run time we physically change this number’s representation from a machine integer to a machine float. Similarly, a use of the record permutation subtyping rule will be compiled into a piece of code that literally rearranges the order of the fields. Primitive numeric operations and field accesses can now proceed without the overhead of unboxing or search.
+
+    Intuitively, the coercion semantics for a language with subtyping is expressed as a function that transforms terms from this language into a lowerlevel language without subtyping. Ultimately, the low-level language might be machine code for some concrete processor. For purposes of illustration, however, we can keep the discussion on a more abstract level. For the source language, we choose the one we have been using for most of the chapter— the simply typed lambda-calculus with subtyping and records. For the lowlevel target language, we choose the pure simply typed lambda-calculus with records and a Unit type (which we use to interpret Top).
+
+    Formally, the compilation consists of three translation functions—one for types, one for subtyping, and one for typing. For types, the translation just replaces Top with Unit. We write this function as [[—]].
+
+[DISPLAY [[Top]] | = | Unit ⏎ [[T1→T2]] | = | [[T1]]→[[T2]] ⏎ ∈1 | = | ∈1]
+
+    [[{li:Ti i ..n}]] {li:[[Ti]] i ..n} For example, [[Top→{a:Top,b:Top}]] = Unit→{a:Unit,b:Unit}. (The other translations will also be written [[—]]; the context will always make it clear which one we are talking about.)
+
+    To translate a term, we need to know where subsumption is used in typechecking it, since these are the places where run-time coercions will be inserted. One convenient way of formalizing this observation is to give the translation as a function on derivations of typing statements. Similarly, to generate a coercion function transforming values of type S to type T, we need to know not just that S is a subtype of T, but also why. We accomplish this by generating coercions from subtyping derivations.
+
+    A little notation for naming derivations is needed to formalize the trans-
+
+[DISPLAY lations. Write C :: S <: T to mean “C is a subtyping derivation tree whose ⏎ conclusion is S <: T.” Similarly, write D :: Γ ⊢ t : T to mean “D is a typing ⏎ derivation whose conclusion is Γ ⊢ t : T.”]
+
+    Let us look first at the function that, given a derivation C for the subtyping
+
+[DISPLAY statement S <: T, generates a coercion [[C]]. This coercion is nothing but a]
+
+function (in the target language of the translation, λ→) from type [[S]] to type [[T]]. The definition goes by cases on the final rule used in C.
+
+[RULE ] premises: ("" ‖ ## ; T <: T (S-Refl) ‖ = ‖ λx:[[T]]. x ; "" ‖ ## ; S <: Top (S-Top) ‖ = ‖ λx:[[S]]. unit ; "" ‖ ## ; C1 :: S <: U ‖ C2 :: U <: T ; S <: T ‖ (S-Trans) ‖ = ‖ λx:[[S]]. [[C2]]([[C1]] x) ; "" ‖ ## ; C1 :: T1 <: S1 ‖ C2 :: S2 <: T2 ; S1→S2 <: T1→T2 ‖ (S-Arrow) ‖ = ‖ λf:[[S1→S2]]. λx:[[T1]]. ; [[C2]](f([[C1]] x)) ; "" ‖ ## ; = ‖ i ‖ i ‖ ∈1 + ;  <: ‖ (S-RcdWidth) ‖ λr:{l :[[T ]] i ..n k}. ; {li:Ti i∈1..n+k} ‖  {li:Ti i∈1..n} ; {li=r.li i∈1..n} ; "" ‖ ## ; for each i ‖ C :: S <: T ; i ‖ i ‖ i ‖ = ‖ i ‖ ∈1 ;  <: ‖ (S-RcdDepth) ‖ λr:{l :[[S ]] i ..n}. ; {l :S i∈1..n} ‖  {l :T i∈1..n} ‖ i ; i ‖ i ‖ i ‖ i ‖ C ‖ ∈1 ; {li=[[ i]](r.li) i ..n} ; "" ‖ ## ; {kj:Sj j∈1..n} perm. of {li:Ti i∈1..n} ; = ‖ j ‖ i ‖ ∈1 ;  <: ‖ (S-RcdPerm) ‖ λr:{k :[[S ]] j ..n}.)  conclusion: ({li=r.li i∈1..n} ; 15.6.1 ‖ Lemma: If C :: S <: T, then ⊢ [[C]] : [[S]]→[[T]]. ‖ □ ; Proof: Straightforward induction on C. ‖ □)
+
+    Typing derivations are translated in a similar way. If D is a derivation of the
+
+[DISPLAY statement Γ ⊢ t : T, then its translation [[D]] is a target-language term of type]
+
+[[T]]. This translation function is often called the Penn translation, after the group at the University of Pennsylvania that first studied it (Breazu-Tannen, Coquand, Gunter, and Scedrov, 1991).
+
+[RULE ] premises: ("" ‖ ## ; x:T ∈ Γ ;  : ‖ = ‖ x ; Γ ⊢ x T (T-Var) ; "" ‖ ## ; D2 :: Γ, x:T1 ⊢ t2 : T2 ; 1 : 1 ‖ 2 ‖ = ‖ λx:[[T1]]. [[D2]] ; Γ ⊢ λx:T ‖  T →T ‖ (T-Abs) ; "" ‖ ## ; D1 :: Γ ⊢ t1 : T11→T12 ‖ D2 :: Γ ⊢ t2 : T11 ; 1 2 : 12 ‖ = ‖ [[D1]] [[D2]] ; Γ ⊢ t t ‖  T ‖ (T-App))  conclusion: ("" ‖ ## ; for each i ‖ D :: Γ ⊢ t : T ; i ‖ i ‖ i ‖ = ‖ i ‖ D ‖ ∈1 ;  : ‖ (T-Rcd) ‖ {l =[[ ‖ ]] i ..n} ; Γ ‖ i ; ⊢ {li=ti i∈1..n} {li:Ti i∈1..n} ; "" ‖ ## ;  Γ ‖  : ; D1 :: ⊢ t1 {li:Ti i∈1..n} ; 1 ‖ j : j ‖ = ‖ [[D1]].l ; Γ ⊢ t .l ‖  T ‖ (T-Proj) ‖ j ; "" ‖ ## ; D :: Γ ⊢ t : S ‖ C :: S <: T ;  : ‖ = ‖ [[C]] [[D]] ; Γ ⊢ t T ‖ (T-Sub) ; 15.6.2 ‖ Theorem: If D :: Γ ⊢ t : T, then [[Γ]] ⊢ [[D]] : [[T]], where [[Γ]] is the point-)
+
+wise extension of the type translation to contexts: [[∅]] = ∅ and [[Γ, x:T]] =
+
+[DISPLAY [[Γ]], x:[[T]]. | □]
+
+Proof: Straightforward induction on D, using Lemma 15.6.1 for the T-Sub
+
+[DISPLAY case. | □]
+
+    Having defined these translations, we can drop the evaluation rules for the high-level language with subtyping, and instead evaluate terms by typechecking them (using the high-level typing and subtyping rules), translating their typing derivations to the low-level target language, and then using the evaluation relation of this language to obtain their operational behavior. This strategy is actually used in some high-performance implementations of languages with subtyping, such as the Yale compiler group’s experimental Java compiler (League, Shao, and Trifonov, 1999; League, Trifonov, and Shao, 2001). 15.6.3 Exercise [««« 3]: Modify the translations above to use simply typed lambdacalculus with tuples (instead of records) as a target language. Check that The-
+
+[DISPLAY orem 15.6.2 still holds. | □ ⏎ Coherence]
+
+When we give a coercion semantics for a language with subtyping, there is a potential pitfall that we need to be careful to avoid. Suppose, for example, that we extend the present language with the base types Int, Bool, Float, and String. The following primitive coercions might all be useful:
+
+[DISPLAY [[Bool <: Int]] | = | λb:Bool. if b then 1 else 0 ⏎ [[Int <: String]] | = | intToString ⏎ [[Bool <: Float]] | = | λb:Bool. if b then 1.0 else 0.0 ⏎ [[Float <: String]] | = | floatToString]
+
+The functions intToString and floatToString are primitives that construct string representations of numbers. For the sake of the example, suppose that intToString(1) = "1", while floatToString(1.0) = "1.000".
+
+    Now, suppose we are asked to evaluate the term
+
+[DISPLAY (λx:String.x) true;]
+
+using the coercion semantics. This term is typable, given the axioms above for the primitive types. In fact, it is typable in two distinct ways: we can either use subsumption to promote Bool to Int and then to String, to show that true is an appropriate argument to a function of type String→String, or we can promote Bool to Float and then to String. But if we translate these derivations into λ→, we get different behaviors. If we coerce true to type Int, we get 1, from which intToString yields the string "1". But if we instead coerce true to a float and then, using floatToString, to a String
+
+[DISPLAY (following the structure of a typing derivation in which true : String is]
+
+proved by going via Float), we obtain "1.000". But "1" and "1.000" are very different strings: they do not even have the same length. In other words,
+
+[DISPLAY the choice of how to prove ⊢ (λx:String. x) true : String affects the way]
+
+the translated program behaves! But this choice is completely internal to the compiler—the programmer writes only terms, not derivations—so we have designed a language in which programmers cannot control or even predict the behavior of the programs they write.
+
+    The appropriate response to such problems is to impose an additional requirement, called coherence, on the definition of the translation functions. 15.6.4 Definition: A translation [[—]] from typing derivations in one language to terms in another is coherent if, for every pair of derivations D1 and D2 with
+
+[DISPLAY the same conclusion Γ ⊢ t : T, the translations [[D1]] and [[D2]] are behav- ⏎ iorally equivalent terms of the target language. | □]
+
+    In particular, the translations given above (with no base types) are coherent. To recover coherence when we consider base types (with the axioms above), it suffices to change the definition of the floatToString primitive so that floatToString(0.0) = "0" and floatToString(1.0) = "1".
+
+    Proving coherence, especially for more complex languages, can be a tricky business. See Reynolds (1980), Breazu-Tannen et al. (1991), Curien and Ghelli (1992), and Reynolds (1991).
+
+## SECTION 15.7 Intersection and Union Types
+
+A powerful refinement of the subtype relation can be obtained by adding an intersection operator to the language of types. Intersection types were invented by Coppo, Dezani, Sallé, and Pottinger (Coppo and Dezani-Ciancaglini, 1978; Coppo, Dezani-Ciancaglini, and Sallé, 1979; Pottinger, 1980). Accessible introductions can be found in Reynolds (1988, 1998b), Hindley (1992), and Pierce (1991b).
+
+    The inhabitants of the intersection type T1 ∧ T2 are terms belonging to both S and T—that is, T1 ∧ T2 is an order-theoretic meet (greatest lower bound) of T1 and T2. This intuition is captured by three new subtyping rules.
+
+[RULE (S-Inter3)] premises: ()  conclusion: (T1 ∧ T2 <: T1 ; T1 ∧ T2 <: T2 ; S <: T1 ‖ S <: T2)
+
+One additional rule allows a natural interaction between intersection and arrow types.
+
+[DISPLAY S→T1 ∧ S→T2 <: S→(T1∧T2)]
+
+The intuition behind this rule is that, if we know a term has the function types S→T1 and S→T2, then we can certainly pass it an S and expect to get back both a T1 and a T2.
+
+    The power of intersection types is illustrated by the fact that, in a callby-name variant of the simply typed lambda-calculus with subtyping and intersections, the set of untyped lambda-terms that can be assigned types is exactly the set of normalizing terms—i.e., a term is typable iffits evaluation terminates! This immediately implies that the type reconstruction problem (see Chapter 22) for calculi with intersections is undecidable.
+
+    More pragmatically, the interest of intersection types is that they support a form of finitary overloading. For example, we might assign the type (Nat→Nat→Nat) ∧ (Float→Float→Float) to an addition operator that can be used on both natural numbers and floats (using tag bits in the runtime representation of its arguments, for example, to select the correct instruction).
+
+    Unfortunately, the power of intersection types raises some difficult pragmatic issues for language designers. So far, only one full-scale language, Forsythe (Reynolds, 1988), has included intersections in their most general form. A restricted form known as refinement types may prove more manageable (Freeman and Pfenning, 1991; Pfenning, 1993b; Davies, 1997).
+
+    The dual notion of union types, T1 ∨ T2, also turns out to be quite useful. Unlike sum and variant types (which, confusingly, are sometimes also called “unions”), T1 ∨ T2 denotes the ordinary union of the set of values belonging to T1 and the set of values belonging to T2, with no added tag to identify the origin of a given element. Thus, Nat ∨ Nat is actually just another name for Nat. Non-disjoint union types have long played an important role in program analysis (Palsberg and Pavlopoulou, 1998), but have featured in few programming languages (notably Algol 68; cf. van Wijngaarden et al., 1975); recently, though, they are increasingly being applied in the context of type systems for processing of “semistructured” database formats such as XML (Buneman and Pierce, 1998; Hosoya, Vouillon, and Pierce, 2001).
+
+    The main formal difference between disjoint and non-disjoint union types is that the latter lack any kind of case construct: if we know only that a value v has type T1 ∨ T2, then the only operations we can safely perform on v are ones that make sense for both T1 and T2. (For example, if T1 and T2 are records, it makes sense to project v on their common fields.) The untagged union type in C is a source of type safety violations precisely because it ignores this restriction, allowing any operation on an element of T1 ∨ T2 that makes sense for either T1 or T2.
+
+## SECTION 15.8 Notes
+
+The idea of subtyping in programming languages goes back to the 1960s, in Simula (Birtwistle, Dahl, Myhrhaug, and Nygaard, 1979) and its relatives. The first formal treatments are due to Reynolds (1980) and Cardelli (1984).
+
+    The typing and—especially—subtyping rules dealing with records are somewhat heavier than most of the other rules we have seen, involving either variable numbers of premises (one for each field) or additional mechanisms like permutations on the indices of fields. There are many other ways of writing these rules, but all either suffer from similar complexity or else avoid it by introducing informal conventions (e.g., ellipsis: “l1:T1 . . . ln:Tn”). Frustration with this state of affairs led Cardelli and Mitchell to develop their calculus of Operations on Records (1991), in which the macro operation of creating a multi-field record is broken down into a basic empty record value plus an operation for adding a single field at a time. Additional operations such as in-place field update and record concatenation (Harper and Pierce, 1991) can also be considered in this setting. The typing rules for these operations become rather subtle, especially in the presence of parametric polymorphism, so most language designers prefer to stick with ordinary records. Nevertheless, Cardelli and Mitchell’s system remains an important conceptual landmark. An alternative treatment of records based on row-variable polymorphism has been developed by Wand (1987, 1988, 1989b), Rémy (1990, 1989, 1992), and others, and forms the basis for the object-oriented features of OCaml (Rémy and Vouillon, 1998; Vouillon, 2000).
+
+[DISPLAY The fundamental problem addressed by a type theory is to insure that pro- ⏎ grams have meaning. The fundamental problem caused by a type theory is ⏎ that meaningful programs may not have meanings ascribed to them. The ⏎ quest for richer type systems results from this tension. | —Mark Mannasse]
+

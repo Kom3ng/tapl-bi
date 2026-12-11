@@ -1,0 +1,114 @@
+# CHAPTER 25: An ML Implementation of System F
+
+We now extend our implementation of λ→ from Chapter 10 to include the universal and existential types from Chapters 23 and 24. Since the rules defining this system are syntax directed (like λ→ itself, but unlike calculi with subtyping or equi-recursive types), its OCaml realization is quite straightforward. The most interesting extension to the implementation of λ→ is a representation for types that may include variable bindings (in quantifiers). For these, we use the technique of de Bruijn indices introduced in Chapter 6.
+
+## SECTION 25.1 Nameless Representation of Types
+
+We begin by extending the syntax of types with type variables and universal and existential quantifiers.
+
+[DISPLAY type ty = ⏎ TyVar of int * int ⏎ | TyArr of ty * ty ⏎ | TyAll of string * ty ⏎ | TySome of string * ty]
+
+The conventions here are exactly the same as for the representation of terms in §7.1. Type variables consist of two integers: the first specifies the distance to the variable’s binder, while the second, as a consistency check, specifies the expected total size of the context. Quantifiers are annotated with a string name for the variable they bind, as a hint for the printing functions.
+
+    We next extend contexts to carry bindings for type variables in addition to term variables, by adding a new constructor to the binding type:
+
+[DISPLAY type binding = ⏎ NameBind ⏎ | VarBind of ty ⏎ | TyVarBind]
+
+As in our earlier implementations, the NameBind binder is used only by the parsing and printing functions. The VarBind constructor carries a type, as before. The new TyVarBind constructor carries no additional data value, since (unlike term variables) type variables in this system are not annotated with any additional assumptions. In a system with bounded quantification (Chapter 26) or higher kinds (Chapter 29), we would add an appropriate annotation to each TyVarBind.
+
+## SECTION 25.2 Type Shifting and Substitution
+
+Since types now contain variables, we need to define functions for shifting and substitution of types. 25.2.1 Exercise [«]: Using the term-shifting function in Definition 6.2.1 (page 79) as a model, write down a mathematical definition of an analogous function
+
+[DISPLAY that shifts the variables in types. | □]
+
+    In §7.2, we showed shifting and substitution for terms as two separate functions, but remarked that the implementation available from the book’s web site actually uses a generic “mapping” function to perform both tasks. A similar mapping function can be used to define shifting and substitution for types. Let us look, now, at these mapping functions.
+
+    The basic observation is that shifting and substitution have exactly the same behavior on all constructors except variables. If we abstract out their behavior on variables, then they become identical. For example, here is the specialized shifting function for types that we get by mechanically transcribing the solution to Exercise 25.2.1 into OCaml:
+
+[DISPLAY let typeShiftAbove d c tyT = ⏎ let rec walk c tyT = match tyT with ⏎ TyVar(x,n) → if x>=c then TyVar(x+d,n+d) else TyVar(x,n+d) ⏎ | TyArr(tyT1,tyT2) → TyArr(walk c tyT1,walk c tyT2) ⏎ | TyAll(tyX,tyT2) → TyAll(tyX,walk (c+1) tyT2) ⏎ | TySome(tyX,tyT2) → TySome(tyX,walk (c+1) tyT2) ⏎ in walk c tyT]
+
+The arguments to this function include an amount d by which free variables should be shifted, a cutoff c below which we should not shift (to avoid shifting variables bound by quantifiers within the type), and a type tyT to be shifted.
+
+    Now, if we abstract out the TyVar clause from typeShiftAbove into a new argument onvar and drop the argument d, which was only mentioned in the TyVar clause, we obtain a generic mapping function
+
+[DISPLAY let tymap onvar c tyT = ⏎ let rec walk c tyT = match tyT with ⏎ TyArr(tyT1,tyT2) → TyArr(walk c tyT1,walk c tyT2) ⏎ | TyVar(x,n) → onvar c x n ⏎ | TyAll(tyX,tyT2) → TyAll(tyX,walk (c+1) tyT2) ⏎ | TySome(tyX,tyT2) → TySome(tyX,walk (c+1) tyT2) ⏎ in walk c tyT]
+
+from which we can recover the shifting function by supplying the TyVar clause (as a function abstracted on c, x, and n) as a parameter:
+
+[DISPLAY let typeShiftAbove d c tyT = ⏎ tymap ⏎ (fun c x n → if x>=c then TyVar(x+d,n+d) else TyVar(x,n+d)) ⏎ c tyT]
+
+    It is also convenient to define a specialized version of typeShiftAbove, to be used when the initial cut-offis 0:
+
+[DISPLAY let typeShift d tyT = typeShiftAbove d 0 tyT]
+
+    We can also instantiate tymap to implement the operation of substituting a type tyS for the type variable numbered j in a type tyT:
+
+[DISPLAY let typeSubst tyS j tyT = ⏎ tymap ⏎ (fun j x n → if x=j then (typeShift j tyS) else (TyVar(x,n))) ⏎ j tyT]
+
+When we use type substitution during typechecking and evaluation, we will always be substituting for the 0th (outermost) variable, and we will want to shift the result so that that variable disappears. The helper function typeSubstTop does this for us.
+
+[DISPLAY let typeSubstTop tyS tyT = ⏎ typeShift (-1) (typeSubst (typeShift 1 tyS) 0 tyT)]
+
+## SECTION 25.3 Terms
+
+At the level of terms, the work to be done is similar. We begin by extending the term datatype from Chapter 10 with the introduction and elimination forms for universal and existential types.
+
+[DISPLAY type term = ⏎ TmVar of info * int * int ⏎ | TmAbs of info * string * ty * term ⏎ | TmApp of info * term * term ⏎ | TmTAbs of info * string * term ⏎ | TmTApp of info * term * ty ⏎ | TmPack of info * ty * term * ty ⏎ | TmUnpack of info * string * string * term * term]
+
+    The definitions of shifting and substitution for terms are similar to those in Chapter 10. However, let us write them here in terms of a common generic mapping function, as we did for types in the previous section. The mapping function looks like this:
+
+[DISPLAY let tmmap onvar ontype c t = ⏎ let rec walk c t = match t with ⏎ TmVar(fi,x,n) → onvar fi c x n ⏎ | TmAbs(fi,x,tyT1,t2) → TmAbs(fi,x,ontype c tyT1,walk (c+1) t2) ⏎ | TmApp(fi,t1,t2) → TmApp(fi,walk c t1,walk c t2) ⏎ | TmTAbs(fi,tyX,t2) → TmTAbs(fi,tyX,walk (c+1) t2) ⏎ | TmTApp(fi,t1,tyT2) → TmTApp(fi,walk c t1,ontype c tyT2) ⏎ | TmPack(fi,tyT1,t2,tyT3) → ⏎ TmPack(fi,ontype c tyT1,walk c t2,ontype c tyT3) ⏎ | TmUnpack(fi,tyX,x,t1,t2) → ⏎ TmUnpack(fi,tyX,x,walk c t1,walk (c+2) t2) ⏎ in walk c t]
+
+Note that tmmap takes four arguments—one more than tymap. To see why, notice that terms may contain two different types of variables: term variables as well as type variables embedded in type annotations in terms. So during shifting, for example, there are two kinds of “leaves” where we may need to do some real work: term variables and types. The ontype parameter tells the term mapper what to do when processing a term constructor containing a type annotation, as in the TmAbs case. If we were dealing with a larger language, there would be several more such cases.
+
+    Term shifting can be defined by giving tmmap appropriate arguments.
+
+[DISPLAY let termShiftAbove d c t = ⏎ tmmap ⏎ (fun fi c x n → if x>=c then TmVar(fi,x+d,n+d) ⏎ else TmVar(fi,x,n+d)) ⏎ (typeShiftAbove d) ⏎ c t ⏎ let termShift d t = termShiftAbove d 0 t]
+
+On term variables, we check the cutoffand construct a new variable, just as we did in typeShiftAbove. For types, we call the type shifting function defined in the previous section.
+
+    The function for substituting one term into another is similar.
+
+[DISPLAY let termSubst j s t = ⏎ tmmap ⏎ (fun fi j x n → if x=j then termShift j s else TmVar(fi,x,n)) ⏎ (fun j tyT → tyT) ⏎ j t]
+
+Note that type annotations are not changed by termSubst (types cannot contain term variables, so a term substitution will never affect them).
+
+    We also need a function for substituting a type into a term—used, for example, in the evaluation rule for type applications:
+
+[DISPLAY (λX.t12) [T2]→ [X , T2]t12]
+
+This one can also be defined using the term mapper:
+
+[DISPLAY let rec tytermSubst tyS j t = ⏎ tmmap (fun fi c x n → TmVar(fi,x,n)) ⏎ (fun j tyT → typeSubst tyS j tyT) j t]
+
+This time, the function that we pass to tmmap for dealing with term variables is the identity (it just reconstructs the original term variable); when we reach a type annotation, we perform a type-level substitution on it.
+
+    Finally, as we did for types, we define convenience functions packaging the basic substitution functions for use by eval and typeof.
+
+[DISPLAY let termSubstTop s t = ⏎ termShift (-1) (termSubst 0 (termShift 1 s) t) ⏎ let tytermSubstTop tyS t = ⏎ termShift (-1) (tytermSubst (typeShift 1 tyS) 0 t)]
+
+## SECTION 25.4 Evaluation
+
+The extensions to the eval function are straightforward transcriptions of the evaluation rules introduced in Figures 23-1 and 24-1. The hard work is done by the substitution functions defined in the previous section.
+
+[DISPLAY let rec eval1 ctx t = match t with ⏎ ... ⏎ | TmTApp(fi,TmTAbs(_,x,t11),tyT2) → ⏎ tytermSubstTop tyT2 t11 ⏎ | TmTApp(fi,t1,tyT2) → ⏎ let t1’ = eval1 ctx t1 in ⏎ TmTApp(fi, t1’, tyT2) ⏎ | TmUnpack(fi,_,_,TmPack(_,tyT11,v12,_),t2) when isval ctx v12 → ⏎ tytermSubstTop tyT11 (termSubstTop (termShift 1 v12) t2) ⏎ | TmUnpack(fi,tyX,x,t1,t2) → ⏎ let t1’ = eval1 ctx t1 in ⏎ TmUnpack(fi,tyX,x,t1’,t2) ⏎ | TmPack(fi,tyT1,t2,tyT3) → ⏎ let t2’ = eval1 ctx t2 in ⏎ TmPack(fi,tyT1,t2’,tyT3) ⏎ ...]
+
+25.4.1 Exercise [«]: Why is the termShift needed in the first TmUnpack case? □
+
+## SECTION 25.5 Typing
+
+The new clauses of the typeof function also follow directly from the typing rules for type abstraction and application and for packing and opening existentials. We show the full definition of typeof, so that the new TmTAbs and TmTApp clauses may be compared with the old clauses for ordinary abstraction and application.
+
+[DISPLAY let rec typeof ctx t = ⏎ match t with ⏎ TmVar(fi,i,_) → getTypeFromContext fi ctx i ⏎ | TmAbs(fi,x,tyT1,t2) → ⏎ let ctx’ = addbinding ctx x (VarBind(tyT1)) in ⏎ let tyT2 = typeof ctx’ t2 in ⏎ TyArr(tyT1, typeShift (-1) tyT2) ⏎ | TmApp(fi,t1,t2) → ⏎ let tyT1 = typeof ctx t1 in ⏎ let tyT2 = typeof ctx t2 in ⏎ (match tyT1 with ⏎ TyArr(tyT11,tyT12) → ⏎ if (=) tyT2 tyT11 then tyT12 ⏎ else error fi "parameter type mismatch" ⏎ | _ → error fi "arrow type expected") ⏎ | TmTAbs(fi,tyX,t2) → ⏎ let ctx = addbinding ctx tyX TyVarBind in ⏎ let tyT2 = typeof ctx t2 in ⏎ TyAll(tyX,tyT2) ⏎ | TmTApp(fi,t1,tyT2) → ⏎ let tyT1 = typeof ctx t1 in ⏎ (match tyT1 with ⏎ TyAll(_,tyT12) → typeSubstTop tyT2 tyT12 ⏎ | _ → error fi "universal type expected") ⏎ | TmPack(fi,tyT1,t2,tyT) → ⏎ (match tyT with ⏎ TySome(tyY,tyT2) → ⏎ let tyU = typeof ctx t2 in ⏎ let tyU’ = typeSubstTop tyT1 tyT2 in ⏎ if (=) tyU tyU’ then tyT ⏎ else error fi "doesn’t match declared type" ⏎ | _ → error fi "existential type expected") ⏎ | TmUnpack(fi,tyX,x,t1,t2) → ⏎ let tyT1 = typeof ctx t1 in ⏎ (match tyT1 with ⏎ TySome(tyY,tyT11) → ⏎ let ctx’ = addbinding ctx tyX TyVarBind in ⏎ let ctx” = addbinding ctx’ x (VarBind tyT11) in ⏎ let tyT2 = typeof ctx” t2 in ⏎ typeShift (-2) tyT2 ⏎ | _ → error fi "existential type expected")]
+
+    The most interesting new clause is the one for TmUnpack. It involves the following steps. (1) We check the subexpression t1 and ensure that it has an existential type {∃X.T11}. (2) We extend the context Γ with a type-variable binding X and a term-variable binding x:T11, and check that t2 has some type T2. (3) We shift the indices of free variables in T2 down by two, so that it makes sense with respect to the original Γ. (4) We return the resulting type as the type of the whole let...in... expression.
+
+    Clearly, if X occurs free in T2, then the shift in step (3) will yield a nonsensical type containing free variables with negative indices; typechecking must fail at this point. We can ensure this by redefining typeShiftAbove so that it notices when it is about to construct a type variable with a negative index and signals an error instead of returning nonsense.
+
+[DISPLAY let typeShiftAbove d c tyT = ⏎ tymap ⏎ (fun c x n → if x>=c then ⏎ if x+d<0 then err "Scoping error!" ⏎ else TyVar(x+d,n+d) ⏎ else TyVar(x,n+d)) ⏎ c tyT]
+
+This check will report a scoping error whenever the type that we calculate for the body t2 of an existential elimination expression let {X,x}=t1 in t2 contains the bound type variable X.
+
+[DISPLAY let {X,x}=({*Nat,0} as {∃X,X}) in x; ⏎ ▶ Error: Scoping error!]
+

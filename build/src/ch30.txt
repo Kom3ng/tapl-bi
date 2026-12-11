@@ -1,0 +1,292 @@
+# CHAPTER 30: Higher-Order Polymorphism
+
+Having seen in Chapter 29 how to add type operators to λ→, the natural next step is to mix them with the other typing features we have studied throughout the book. In this chapter, we combine type operators with the polymorphism of System F, yielding a well-known system called Fω (Girard, 1972). Chapter 31 enriches this system with subtyping to form System Fω<:, which is the setting for our final case study of purely functional objects in Chapter 32.
+
+    The definition of Fω is a straightforward combination of features from λω and System F. However, proving the basic properties of this system (in particular, preservation and progress) requires somewhat harder work than most of the systems we have seen, because we must deal with the fact that typechecking now requires evaluation at the level of types. These proofs will be the main job of this chapter.
+
+## SECTION 30.1 Definitions
+
+System Fω is formed by combining System F from Chapter 23 and λω from Chapter 29, adding kinding annotations (X::K) in places where type variables are bound (i.e., in type abstractions and quantifiers). The formal definition for the system with just universal quantifiers (not existentials) is given in Figure 30-1. We list the rules in full, even though the differences from earlier systems are minor, for easy reference in the proofs in §30.3.
+
+    We abbreviate ∀X::*.T as ∀X.T and {∃X::*,T} as {∃X,T}, so that terms of System F can be read directly as terms of Fω.
+
+    Similarly, we obtain the higher-order variant of existential types by generalizing bindings from X to X::K in the original presentation of existentials in Chapter 24. Figure 30-2 summarizes this extension.
+
+[DISPLAY →∀ | ⇒ | Extends λω (29-1) and System F (23-1)]
+
+[FIGURE Figure 30-1: Higher-order polymorphic lambda-calculus (Fω)  (image: assets/fig/fig_p472_0.png)]
+
+## SECTION 30.2 Example
+
+We will see an extended example of programming using abstractions ranging over type operators in Chapter 32. Here is a much smaller one.
+
+    Recall the encoding of abstract data types in terms of existentials from §24.2. Suppose now that we want to implement an ADT of pairs, in the same way as we earlier implemented ADTs of types like counters. This ADT should
+
+[FIGURE Figure 30-1: Higher-order polymorphic lambda-calculus (Fω), continued  (image: assets/fig/fig_p473_0.png)]
+
+provide operations for building pairs and taking them apart. Moreover, we would like these operations to be polymorphic, so that we can use them to build and use pairs of elements from any types S and T. That is, the abstract type that we provide should not be a proper type, but rather an abstract type constructor (or operator). It should be abstract in the same sense as the earlier ADTs: for each S and T, the pair operation should take an element of S and one of T and return an element of Pair S T, while fst and snd should take a Pair S T and return, respectively, an S or a T, and these facts should be all that a client of our abstraction knows about it.
+
+    From these requirements, we can read offthe signature that we want our pair ADT to present to the world:
+
+[DISPLAY PairSig = {∃Pair::*⇒*⇒*, ⏎ {pair: ∀X. ∀Y. X→Y→(Pair X Y), ⏎ fst: ∀X. ∀Y. (Pair X Y)→X, ⏎ snd: ∀X. ∀Y. (Pair X Y)→Y}};]
+
+[→∀∃⇒] Extends Fω (30-1) and 24-1
+
+[FIGURE Figure 30-2: Higher-order existential types  (image: assets/fig/fig_p474_0.png)]
+
+That is, an implementation of pairs should provide a type operator Pair plus polymorphic functions pair, fst, and snd of the given types.
+
+    Here is one way of building a package with this type:
+
+[DISPLAY pairADT = ⏎ {*λX. λY. ∀R. (X→Y→R) → R, ⏎ {pair = λX. λY. λx:X. λy:Y. ⏎ λR. λp:X→Y→R. p x y, ⏎ fst = λX. λY. λp: ∀R. (X→Y→R) → R. ⏎ p [X] (λx:X. λy:Y. x), ⏎ snd = λX. λY. λp: ∀R. (X→Y→R) → R. ⏎ p [Y] (λx:X. λy:Y. y)}} | as PairSig; ⏎ ▶ pairADT : PairSig]
+
+The hidden representation type is the operator λX. λY. ∀R. (X→Y→R) → R that we have used before (§23.4) to represent pairs. The components pair, fst, and snd of the body are appropriate polymorphic functions.
+
+    Having defined pairADT, we can unpack it in the usual way.
+
+[DISPLAY let {Pair,pair}=pairADT ⏎ in pair.fst [Nat] [Bool] (pair.pair [Nat] [Bool] 5 true); ⏎ ▶ 5 : Nat]
+
+## SECTION 30.3 Properties
+
+We now turn to establishing the basic properties of Fω—in particular the usual preservation and progress theorems. The ideas behind these proofs are similar to what we’ve seen before, but we need to proceed carefully because we are now dealing with a somewhat larger and more complicated system. In particular, it will require some work to analyze the structure of the type equivalence relation. To shorten the proofs, we treat only the universal part of Fω, the system defined in Figure 30-1. Extending the arguments to cover existential types is straightforward.
+
+[DISPLAY Basic Properties]
+
+We begin with some simple properties that will be needed later.
+
+[30.3.1] Lemma [Strengthening]:
+
+[DISPLAY If Γ, x:S, ∆ ⊢ T :: K, then Γ, ∆ ⊢ T :: K. | □]
+
+Proof: The kinding relation does not refer to term variable bindings. □
+
+    For the sake of variety, let us prove permutation and weakening for Fω together, rather than one after the other as we have done previously. 30.3.2 Lemma [Permutation and Weakening]: Suppose we have contexts Γ and ∆ such that ∆ is a well-formed permutation of Γ, Σ for some context Σ—that is, ∆ is a permutation of an extension of Γ.
+
+[DISPLAY 1. If Γ ⊢ T :: K, then ∆ ⊢ T :: K. ⏎ 2. If Γ ⊢ t : T, then ∆ ⊢ t : T. | □ ⏎ Proof: Straightforward induction on derivations. | □ ⏎ 30.3.3 | Lemma [Term Substitution]: If Γ, x:S, ∆ ⊢ t : T and Γ ⊢ s : S, then Γ, ∆ ⊢ ⏎ [x , s]t : T. | □]
+
+Proof: By induction on derivations. (Exercise [«]: Where is Lemma 30.3.1
+
+[DISPLAY used? What about Lemma 30.3.2?) | □]
+
+[30.3.4] Lemma [Type Substitution]:
+
+[DISPLAY 1. If Γ, Y::J, ∆ ⊢ T :: K and Γ ⊢ S :: J, then Γ, [Y , S]∆ ⊢ [Y , S]T :: K.]
+
+2. If T ≡ U, then [Y , S]T ≡ [Y , S]U.
+
+[FIGURE Figure 30-3: Parallel reduction on types  (image: assets/fig/fig_p476_0.png)]
+
+[DISPLAY 3. If Γ, Y::J, ∆ ⊢ t : T and Γ ⊢ S :: J, then Γ, [Y , S]∆ ⊢ [Y , S]t : ⏎ [Y , S]T. | □]
+
+Proof: Straightforward induction on derivations, using weakening (Lemma 30.3.2) for the K-TVar, and T-Var cases. For the Q-AppAbs case, we also need the observation that [X , [Y , S]T2]([Y , S]T12) is the same thing as [Y ,
+
+[DISPLAY S]([X , T2]T12). | □ ⏎ Type Equivalence and Reduction]
+
+For establishing the properties of typing in Fω, it is convenient to use a directed variant of the type equivalence relation, called parallel reduction (see Figure 30-3). The differences from type equivalence are that the rules of symmetry and transitivity are dropped, and that the QR-AppAbs rule allows reductions in the subphrases of the redex. Dropping symmetry gives the reduction relation a more “computational” feel, with (λX::K11.T12) T2 reducing to [X , T2]T12, but not the other way around; this directedness makes the relation easier to analyze, e.g., in the proof of Lemma 30.3.12 below. Dropping transitivity and allowing reduction of the components at the same time as reducing a lambda-redex are technicalities: we make these changes to obtain a relation with the single-step diamond property stated in Lemma 30.3.8 below.
+
+    A key property of the parallel reduction relation is that its transitive and symmetric closure, written ⇚⇛∗, coincides with type equivalence.
+
+[30.3.5] Lemma: S ≡ T iff S ⇚⇛∗ T. □ Proof: The (⇐) direction is obvious. For the (⇒) direction, the only difficulty is the fact that a type equivalence derivation may use instances of Q-Symm and Q-Trans at arbitrary points, while the definition of the ⇚⇛∗ relation permits uses of symmetry and transitivity only at the outermost level. This can be dealt with by observing that any derivation of S ≡ T can be transformed into a chain of transitivity-free derivations S = S0 ≡ S1 ≡ S2 ≡· · · ≡ Sn = T glued together with transitivity at the top, where, in each subderivation Si ≡ Si+1,
+
+[DISPLAY Q-Symm is used only as the final rule (or not at all). | □]
+
+    Moreover, parallel reduction is easily seen to be confluent, as the next few lemmas show. (Confluence is often called the Church-Rosser property.)
+
+[DISPLAY 30.3.6 | Lemma: If S ⇛ S′, then [Y , S]T ⇛ [Y , S′]T for any type T. | □ ⏎ Proof: By induction on the structure of T. | □ ⏎ 30.3.7 | Lemma: If S ⇛ S′ and T ⇛ T′, then [Y , S]T ⇛ [Y , S′]T′. | □]
+
+Proof: By induction on the second given derivation. The QR-Refl case uses Lemma 30.3.6. The cases for QR-Abs, QR-App, QR-Arrow, and QR-All proceed by straightforward use of the induction hypothesis. In QR-AppAbs case, we have T = (λX::K11.T12) T2 and T′ = [X , T′2]T′12, with T12 ⇛ T′12 and T2 ⇛ T′2. By the induction hypothesis, [Y , S]T12 ⇛ [Y , S′]T′12 and [Y , S]T2 ⇛ [Y , S′]T′2. Applying QR-AppAbs, we obtain (λX::K11.[Y , S]T12) [Y , S]T2 ⇛ [X , [Y , S′]T′2]([Y , S′]T′12), i.e., [Y , S]((λX::K11.T12) T2) ⇛
+
+[DISPLAY [Y , S′]([X , T′2]T′12). | □]
+
+30.3.8 Lemma [Single-step diamond property of reduction]: If S ⇛ T and S ⇛
+
+[DISPLAY U, then there is some type V such that T ⇛ V and U ⇛ V. | □ ⏎ Proof: Exercise [Recommended, «««]. | □]
+
+30.3.9 Lemma [Confluence]: If S ⇛∗ T and S ⇛∗ U, then there is some type V such
+
+[DISPLAY that T ⇛∗ V and U ⇛∗ V. | □]
+
+Proof: If we visualize the individual steps of reduction from S to T and from S to U like this,
+
+[DISPLAY S ⏎  ??????????? ⏎ w | ??' · ⏎ · ⏎  | ???? ⏎ w | ?????????' ⏎ · · · | · · · ⏎  | ??????????? ⏎ w | ??' ⏎ T | U]
+
+then we can repeatedly use Lemma 30.3.8 to tile the interior of the diagram
+
+[DISPLAY S ⏎  ??????????? ⏎ w | ??' · ⏎ · ⏎  | ???? ⏎ w | ? w | ?????????' ⏎ · · · | ·  | · · · ⏎  | ??????????? ⏎ w | ?· · ·w | ? w | ??' ⏎ T | · · · | U ⏎ ? w | ?· w | ? w ⏎ · · · | · · · ⏎ ?· w | ? w ⏎ · ⏎ ? | w ⏎ V]
+
+to obtain a large diamond. The lower edges of this diamond are the required
+
+[DISPLAY reductions. | □]
+
+30.3.10 Proposition: If S ⇚⇛∗ T, then there is some U such that S ⇛∗ U and T ⇛∗ U. □
+
+[DISPLAY Proof: Exercise [««]. | □]
+
+    This brings us to the crucial observation relating equivalence and reduction: if two types are equivalent, then they share a common reduct. This gives us the structure we need to prove the inversion properties that follow. 30.3.11 Corollary: If S ≡ T, then there is some U such that S ⇛∗ U and T ⇛∗ U. □
+
+[DISPLAY Preservation]
+
+We are now almost ready for the main proof that types are preserved during reduction. The only other thing we need is, as usual, an inversion lemma that, given a typing derivation whose conclusion has a certain shape, tells us about the shape of its subderivations. This lemma, in turn, depends on a simple observation about parallel reduction. 30.3.12 Lemma [Preservation of shapes under reduction]: 1. If S1→S2 ⇛∗ T, then T = T1→T2 with S1 ⇛∗ T1 and S2 ⇛∗ T2.
+
+[DISPLAY 2. If ∀X::K1.S2 ⇛∗ T, then T = ∀X::K1.T2 with S2 ⇛∗ T2. | □ ⏎ Proof: Straightforward induction. | □]
+
+[30.3.13] Lemma [Inversion]:
+
+[DISPLAY 1. If Γ ⊢ λx:S1. s2 : T1→T2, then T1 ≡ S1 and Γ, x:S1 ⊢ s2 : T2. Also, ⏎ Γ ⊢ S1 :: *. ⏎ 2. If Γ ⊢ λX::J1. s2 : ∀X::K1.T2, then J1 = K1 and Γ, X::J1 ⊢ s2 : T2. | □]
+
+Proof: For part 1, we prove, by induction, the following slightly more general
+
+[DISPLAY statement: If Γ ⊢ λx:S1.s2 : S and S ≡ T1→T2, then T1 ≡ S1 and Γ, x:S1 ⊢ ⏎ s2 : T2. The induction step, rule T-Eq is straightforward. The interesting case]
+
+is the base of the induction, rule T-Abs. In this case, S has the form S1→S2,
+
+[DISPLAY where Γ, x:S1 ⊢ s2 : S2. Lemma 30.3.12(1) gives us T1 ≡ S1 and T2 ≡ S2, from ⏎ which T-Eq gives Γ, x:S1 ⊢ s2 : T2. Moreover, the other premise of T-Abs ⏎ gives us Γ ⊢ S1 :: *. Part 2 is similar. | □ ⏎ 30.3.14 | Theorem [Preservation]: If Γ ⊢ t : T and t→ t′, then Γ ⊢ t′ : T. | □]
+
+Proof: Straightforward induction on typing derivations. The argument is similar to the proof of preservation for the simply typed lambda-calculus with subtyping (15.3.5). Case T-Var: t = x Can’t happen (there are no evaluation rules for variables). Case T-Abs: t = λx:T1.t2 Can’t happen (t is already a value).
+
+[DISPLAY Case T-App: | t = t1 t2 | Γ ⊢ t1 : T11→T12 | Γ ⊢ t2 : T11 | T = T12]
+
+From Figure 30-1, we see that there are three rules by which t→ t′ can be derived: E-App1, E-App2, and E-AppAbs. For the first two, the result follows by straightforward use of the induction hypothesis. The third is more interesting:
+
+    Subcase E-AppAbs: t1 = λx:S11. t12 t2 = v2 t′ = [x , v2]t12
+
+[DISPLAY By Lemma 30.3.13(1), T11 ≡ S11 and Γ, x:S11 ⊢ t12 : T12. By T-Eq, Γ ⊢ t2 : ⏎ S11. From this and the substitution lemma (30.3.3), we obtain Γ ⊢ t′ : T12.]
+
+Case T-TAbs: t = λX::K1.t2 Can’t happen (t is already a value).
+
+[DISPLAY Case T-TApp: | t = t1 [T2] | Γ ⊢ t1 : ∀X::K11.T12 | Γ ⊢ T2 :: K11 ⏎ T = [X , T2]T12]
+
+Similar to the T-App case, using the type substitution lemma (30.3.4) in place of the term substitution lemma (30.3.3).
+
+[DISPLAY Case T-Eq: | Γ ⊢ t : S | S ≡ T | Γ ⊢ T :: * ⏎ By the induction hypothesis, Γ ⊢ t′ : S. By T-Eq, Γ ⊢ t′ : T. | □ ⏎ Progress]
+
+Our next task is the progress theorem. Again, we already have most of what we need for the proof—all that remains is a standard canonical forms lemma that tells us about the shapes of closed values.
+
+[30.3.15] Lemma [Canonical Forms]:
+
+[DISPLAY 1. If t is a closed value with ⊢ t : T1→T2, then t is an abstraction. ⏎ 2. If t is a closed value with ⊢ t : ∀X::K1.T2, then t is a type abstraction. □]
+
+Proof: The arguments for the two parts are similar; we show just (1). Since there are only two forms of values, if t is a value and not an abstraction, then it must be a type abstraction. So suppose (for a contradiction) that it is a type
+
+[DISPLAY abstraction. Then the given typing derivation for ⊢ t : T1→T2 must end with]
+
+a use of T-TAbs followed by a nonempty sequence of uses of T-Eq. That is, it must have the following form (eliding kinding premises):
+
+[RULE (T-Eq)] premises: (... ; (T-Tabs) ; ⊢ t : ∀X::K11.S12 ‖ ∀X::K11.S12 ≡ U1)  conclusion: (⊢ t : U1 ; ... ; ⊢ t : Un−1 ‖ Un−1 ≡ Un ; (T-Eq) ; ⊢ t : Un ‖ Un ≡ T1→T2 ; ⊢ t : T1→T2)
+
+Since type equivalence is transitive, we can collapse all of these uses of equivalence into one and conclude that ∀X::K11.S12 ≡ T1→T2. Now, by Proposition 30.3.11, there must be some type U such that ∀X::K11.S12 ⇛∗ U and T1→T2 ⇛∗ U. By Lemma 30.3.12, such a U must have both a quantifier and an
+
+[DISPLAY arrow as its outermost constructor, a contradiction. | □ ⏎ 30.3.16 | Theorem [Progress]: Suppose t is a closed, well-typed term (that is, ⊢ t : T]
+
+for some T). Then either t is a value or else there is some t′ with t→ t′. □ Proof: By induction on typing derivations. The T-Var case cannot occur, because t is closed. The T-Abs and T-TAbs cases are immediate, since abstractions are values. The T-Eq case follows directly from the induction hypothesis. The remaining cases, for application and type application, are more interesting. We give just the case for type application; the other is similar.
+
+[DISPLAY Case T-TApp: | t = t1 [T2] | ⊢ t1 : ∀X::K11.T12 | ⊢ T2 :: K11]
+
+By the induction hypothesis, either t1 is a value or else it can make a step of evaluation. If t1 can take a step, then rule E-TApp applies to t. If t1 is a value, then the canonical forms lemma (30.3.15) tells us that t1 is a type
+
+[DISPLAY abstraction, so rule E-TAppTAbs applies to t. | □]
+
+30.3.17 Exercise [Recommended, ««]: Suppose we add to the type equivalence relation the following peculiar rule:
+
+[DISPLAY T→T ≡∀X::*.T]
+
+Which, if any, of the basic properties of the system would fail? On the other hand, suppose that we add this rule:
+
+[DISPLAY S→T ≡ T→S ⏎ Now which properties fail, if any? | □ ⏎ Kinding]
+
+In the definition of Fω in Figure 30-1 we took some pains to ensure the wellkindedness of the types we can derive for terms using the rules. In particular, T-Abs checks that the type annotation on a lambda-abstraction is well formed before adding it to the context, and T-Eq checks that the type T being attributed to t has kind *. The precise sense in which these checks ensure well-formedness is given by the following proposition. 30.3.18 Definition: A context Γ is said to be well formed if (1) Γ is empty, or (2)
+
+[DISPLAY Γ = Γ1, x:T with Γ1 well formed and Γ ⊢ T :: *, or (3) Γ = Γ1, X::K with Γ1 well ⏎ formed. | □ ⏎ 30.3.19 | Proposition: If Γ ⊢ t : T and Γ is well formed, then Γ ⊢ T :: *. | □]
+
+Proof: Routine induction, using Lemma 30.3.4(1) for the T-TApp case. □
+
+[DISPLAY Decidability]
+
+Space constraints preclude the inclusion in this book of a full proof of decidability for Fω—i.e., a typechecking algorithm and proofs of its soundness, completeness, and termination—but almost all the required ideas are already familiar from the minimal typing algorithm for System F<:in Chapter 28.
+
+    We begin by observing that the kinding relation is decidable (since its rules are syntax directed). This is no surprise, since we have seen that kinding is essentially a copy of the simply typed lambda-calculus “one level up.” This assures us that the well-kindedness checks in the typing rules can be imple-
+
+[] mented effectively. Next, we remove the one non-syntax-directed rule, T-Eq, from the typing relation, just as we removed T-Sub from F<:. We then examine the other rules to see which premises must be generalized in order to account for essential uses of the now-missing T-Eq rule. It turns out there are two critical points. 1. In the first premise of rules T-App and T-TApp, we may need to use T-Eq to rewrite the type of the left-hand subexpression t1 to bring an arrow or a quantifier to the outside. (For example, if the context associates variable x with type (λX.X→X)Nat, then the application x 5 has type Nat only because we can rewrite x’s type as Nat→Nat.) We accomplish this by introducing an analog of the exposure relation from §28.1. Here, rather than promoting t1’s minimal type until it becomes an arrow or quantifier, as appropriate, we reduce it—for example, by repeatedly applying the rules in Figure 30-3 until no more nontrivial reductions are possible. To be sure that this process will terminate, we need to show that our reduction rules are normalizing. Of course, on ill-kinded terms, reduction will not be normalizing, since the syntax of types in Fω includes all the primitives we need to encode divergent terms such as omega (page 65). Fortunately, it follows from Proposition 30.3.19 that, as long as we start with a well-formed context (and perform appropriate kind-checks as we go along to ensure that any annotation we put into the context is well kinded), we need to deal only with well-kinded terms, and for these it is possible to show (by adapting the technique of Chapter 12, for example) that reduction always leads to a unique normal form. 2. In the second premise of T-App, we may need to use equivalence to match the type T2 calculated for t2 with the left-hand side T11 of the arrow type of t1. An algorithmic variant of this rule will therefore include an equivalence check between T2 and T11. This check can be implemented, for example, by reducing both T2 and T11 to their respective normal forms and then testing whether these are identical (modulo the names of bound variables). 30.3.20 Exercise [««««]: Implement a typechecker for Fω based on these ideas, us-
+
+[DISPLAY ing the purefsub checker as a starting point. | □]
+
+## SECTION 30.4 Fragments of Fω
+
+Intuitively, it is clear that both λ→ and System F are contained in Fω. We can make this intuition precise by defining a hierarchy of systems, F1, F2, F3, etc., whose limit is Fω. 30.4.1 Definition: In System F1, the only kind is * and no quantification (∀) or abstraction (λ) over types is permitted. The remaining systems are defined with reference to a hierarchy of kinds at level i, defined as follows:
+
+    K1 = ∅
+
+    Ki+1 = {*} ∪{J⇒K | J ∈Ki and K ∈Ki+1}
+
+[DISPLAY S]
+
+    Kω = 1≤i Ki In System F2, we still have only kind * and no lambda-abstraction at the level of types, but we allow quantification over proper types (of kind *). In F3, we allow quantification over type operators (i.e., we can write type expressions of the form ∀X::K.T, where K ∈K3) and introduce abstraction over proper types (i.e., we consider type expressions of the form λX::*.T, giving them kinds like *⇒*). In general, Fi+1 permits quantification over types with kinds
+
+[DISPLAY in Ki+1 and abstraction over types with kinds in Ki. | □]
+
+    F1 is just our simply typed lambda-calculus, λ→. Its definition is superficially more complicated than Figure 9-1 because it includes kinding and type equivalence relations, but these are both trivial: every syntactically well formed type is also well kinded, with kind *, and the only type equivalent to a type T is T itself. F2 is our System F; its position in this hierarchy is the reason why it is often called the second-order lambda-calculus. F3 is the first system where the kinding and type equivalence relations become non-degenerate.
+
+    Interestingly, all the programs in this book live in F3. (Strictly speaking, the type operators Object and Class in Chapter 32 are in F4, since their argument is a type operator of kind (*⇒*)⇒*, but we could just as well treat these two as abbreviation mechanisms of the metalanguage rather than fullfledged expressions of the calculus, as we did with Pair before Chapter 29, since in the examples using Object and Class we do not need to quantify over types of this kind.) On the other hand, restricting our programming language to F3 instead of using full Fω does not actually simplify things very much, in terms of either implementation difficulty or metatheoretic intricacy, since the key mechanisms of type operator abstraction and type equivalence are already present at this level. 30.4.2 Exercise [«««« 3]: Are there any useful programs that can be written in F4
+
+[DISPLAY but not F3? | □]
+
+## SECTION 30.5 Going Further: Dependent Types
+
+Much of this book has been concerned with formalizing abstraction mechanisms of various sorts. In the simply typed lambda-calculus, we formalized the operation of taking a term and abstracting out a subterm, yielding a function that can later be instantiated by applying it to different terms. In System F, we considered the operation of taking a term and abstracting out a type, yielding a term that can be instantiated by applying it to various types. In λω, we recapitulated the mechanisms of the simply typed lambda-calculus “one level up,” taking a type and abstracting out a subexpression to obtain a type operator that can later be instantiated by applying it to different types.
+
+    A convenient way of thinking of all these forms of abstraction is in terms of families of expressions, indexed by other expressions. An ordinary lambdaabstraction λx:T1.t2 is a family of terms [x , s]t1 indexed by terms s. Similarly, a type abstraction λX::K1.t2 is a family of terms indexed by types, and a type operator is a family of types indexed by types.
+
+[DISPLAY λx:T1.t2 | family of terms indexed by terms ⏎ λX::K1.t2 | family of terms indexed by types ⏎ λX::K1.T2 | family of types indexed by types.]
+
+Looking at this list, it is clear that there is one possibility that we have not considered yet: families of types indexed by terms. This form of abstraction has also been studied extensively, under the rubric of dependent types.
+
+    Dependent types offer a degree of precision in describing program behaviors that goes far beyond the other typing features we have seen. As a simple example of this, suppose we have a built-in type FloatList with the usual associated operations:
+
+[DISPLAY nil | : | FloatList ⏎ cons | : | Float → FloatList → FloatList ⏎ hd | : | FloatList → Float ⏎ tl | : | FloatList → FloatList ⏎ isnil | : | FloatList → Bool]
+
+In a language with dependent types, we can refine the simple type FloatList to a family of types FloatList n—the types of lists with n elements.
+
+    To take advantage of this refinement, we sharpen the types of the basic list operations. To begin with, we give the constant nil type FloatList 0. To give more accurate types to the rest of the operations, we need to refine the notation for function types to express the dependency between their arguments and the types of their results. For example, the type of cons should be roughly “a function that takes a Float and a list of length n and returns a list of length n+1.” If we make the binding of n explicit by providing it as an initial argument, this description becomes “a function that takes a number n, a Float, and a list of length n, and returns a list of length succ n.” That is, what we need to capture in the type is the dependency between the value of the first argument (n) and the types of the third argument (FloatList n) and the result (FloatList (succ n)). We accomplish this by binding a name to the first argument, writing Πn:Nat. ... instead of Nat→.... The types of cons and the other list operations then become
+
+[DISPLAY nil | : | FloatList 0 ⏎ cons | : | Πn:Nat. Float → FloatList n → FloatList (succ n) ⏎ hd | : | Πn:Nat. FloatList (succ n) → Float ⏎ tl | : | Πn:Nat. FloatList (succ n) → FloatList n.]
+
+The types of nil, cons, and tl tell us exactly how many elements are in their results, while hd and tl demand non-empty lists as arguments. Also, note that we don’t need isnil any more, since we can tell whether an element of FloatList n is nil just by testing whether n is 0.
+
+    Dependent function types of the form Πx:T1.T2 are a more precise form of arrow types T1→T2, where we bind a variable x representing the function’s argument so that we can mention it in the result type T2. In the degenerate case, when T2 does not mention x, we write Πx:T1.T2 as T1→T2.
+
+    Of course, we can also define new terms with dependent function types. For example, the function
+
+[DISPLAY consthree = λn:Nat. λf:Float. λl:FloatList n. ⏎ cons (succ(succ n)) f ⏎ (cons (succ n) f ⏎ (cons n f l));]
+
+which prepends three copies of its second argument (f) at the front of its third argument (l), has type
+
+    Πn:Nat. Float → FloatList n → FloatList (succ(succ(succ n))). Note that the first argument to each of the three calls to cons is different, reflecting the different lengths of their list arguments.
+
+    There is an extensive literature on dependent types in computer science and logic. Some good starting points are Smith, Nordström, and Petersson (1990), Thompson (1991), Luo (1994), and Hofmann (1997). 30.5.1 Exercise [««]: Fixing the type of the elements of lists to be Float keeps the example simple, but we can generalize it to lists of an arbitrary type T using
+
+[DISPLAY ordinary type operators. Show how to do this. | □]
+
+    Continuing along the same lines, we can build higher-level list-manipulating functions with similarly refined types. For example, we can write a sorting function whose type,
+
+[DISPLAY sort : Πn:Nat. FloatList n → FloatList n,]
+
+tells us that it returns a list of the same length as its input. Indeed, by further refining the type families involved, we can even write a sort function whose type tells us that the list it returns is always sorted. Checking that this sort function actually belongs to this type will then amount to proving that it meets its specification!
+
+    Such examples conjure up an alluring picture of a world in which programs are correct by construction, where a program’s type tells us everything we want to know about its behavior and an “ok” from the typechecker gives us complete confidence that the program behaves as we expect. This vision is related to the idea of programming by “extracting the computational content” from a proof that a specification is satisfiable. The key observation is that a constructive proof of a theorem of the form “For every x there exists a y such that P” can be viewed as a function mapping x to y, together with some evidence (which is computationally inessential—i.e., of interest only to the typechecker) that this function has the property P. These ideas have been pursued by researchers in the Nuprl (Constable et al., 1986), LEGO (Luo and Pollack, 1992; Pollack, 1994) and Coq (Paulin-Mohring, 1989) projects, among others.
+
+    Unfortunately, the power of dependent types is a two-edged sword. Blurring the distinction between checking types and carrying out proofs of arbitrary theorems does not magically make theorem proving simple—on the contrary, it makes typechecking computationally intractable! Mathematicians working with mechanical proof assistants do not just type in a theorem, press a button, and sit back to wait for a Yes or No: they spend significant effort writing proof scripts and tactics to guide the tool in constructing and verifying a proof. If we carry the idea of correctness by construction to its limit, programmers should expect to expend similar amounts of effort annotating programs with hints and explanations to guide the typechecker. For certain critical programming tasks, this degree of effort may be justified, but for day-to-day programming it is almost certainly too costly.
+
+    Nonetheless, there have been several attempts to use dependent types in the design of practical programming languges, including Russell (Donahue and Demers, 1985; Hook, 1984), Cayenne (Augustsson, 1998), Dependent ML (Xi and Pfenning, 1998, 1999), Dependently Typed Assembly Language (Xi and Harper, 2001), and the shape types of Jay and Sekanina (1997). The trend in these languages is toward restricting the power of dependent types in various ways, obtaining more tractable systems, for which typechecking can be better automated. For example, in the languages of Xi et al., dependent types are used only for static elimination of run-time bounds checking on array accesses; the “theorem proving” problems generated during typechecking in these languages are just systems of linear constraints, for which good automatic procedures exist.
+
+    One area where dependent types have a long history of influence on programming languages is in the design of module systems that incorporate mechanisms for tracking sharing between inter-module dependencies. Landmarks in this area include Pebble (Burstall and Lampson, 1984), MacQueen (1986), Mitchell and Harper (1988), Harper et al. (1990), and Harper and Stone (2000). Recent papers in this area have adopted the technical device of singleton kinds, in which module dependency is tracked at the level of kinds instead of types (e.g., Stone and Harper, 2000; Crary, 2000; also see Hayashi, 1991; Aspinall, 1994).
+
+    The combination of dependent types with subtyping was first considered by Cardelli (1988b), and has been further developed and generalized by Aspinall (1994), Pfenning (1993b), Aspinall and Compagnoni (2001), Chen and Longo (1996), and Zwanenburg (1999).
+
+    Another important application of dependent types in computer science is in building proof assistants and automated theorem provers. In particular, simple type systems with dependent types are often called logical frameworks. The most famous of these is the pure simply typed calculus with dependent types, LF (Harper, Honsell, and Plotkin, 1992). LF and its relatives, in particular the calculus of constructions (Coquand and Huet, 1988; Luo, 1994), have formed the basis for a long line of theorem proving environments, including AutoMath (de Bruijn, 1980), NuPRL (Constable et al., 1986), LEGO (Luo and Pollack, 1992; Pollack, 1994), Coq (Barras et al., 1997), ALF (Magnusson and Nordström, 1994), and ELF (Pfenning, 1994). Pfenning (1996) surveys this area in more depth.
+
+    The four forms of abstraction discussed earlier in this section are neatly summarized by the following diagram, known as the Barendregt cube:
+
+[RULE ] premises: (Fω ‖ CC ;  ‖  ; F ‖ ·)  conclusion: (λω ‖ · ;  ‖  ; λ→ ‖ LF)
+
+All the systems of the cube include ordinary term abstraction. The top face represents systems with polymorphism (families of terms indexed by types), the back face systems with type operators, and the right face systems with dependent types. In the far right corner is the calculus of constructions, containing all four forms of abstraction. The other corner that we have mentioned above is LF, the simply typed lambda-calculus with dependent types. All the systems of the Barendregt cube, and many others, can be presented as instances of the general framework of pure type systems (Terlouw, 1989; Berardi, 1988; Barendregt, 1991, 1992; Jutting, McKinna, and Pollack, 1994; McKinna and Pollack, 1993; Pollack, 1994).
+

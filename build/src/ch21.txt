@@ -1,0 +1,692 @@
+# CHAPTER 21: Metatheory of Recursive Types
+
+In Chapter 20 we saw two alternative presentations of recursive types: equirecursive types, which are definitionally equivalent to their unfoldings, and iso-recursive types, where this equivalence is explicitly witnessed by fold and unfold terms. In this chapter, we develop the theoretical foundations of typecheckers for equi-recursive types. (Implementing iso-recursive types is comparatively straightforward.) We will deal with a system including both recursive types and subtyping, since these are often combined in practice. A system with equi-recursive types but not subtyping would be only a little simpler, since we would still need to check equivalence of recursive types.
+
+    We saw in Chapter 20 that subtyping for equi-recursive types can be understood intuitively in terms of infinite subtyping derivations over infinite types. Our job here is to make these intuitions precise using the mathematical framework of coinduction, and to draw a precise connection between infinite trees and derivations and the finite representations manipulated by an actual subtyping algorithm.
+
+    We begin in §21.1 by reviewing the basic theory of inductive and coinductive definitions and their associated proof principles. §21.2 and §21.3 instantiate this general theory for the case of subtyping, defining both the familiar inductive subtype relation on finite types and its coinductive extension to infinite types. §21.4 makes a brief detour to consider some issues connected with the rule of transitivity (a notorious troublemaker in subtyping systems, as we have seen). §21.5 derives simple algorithms for checking membership in inductively and co-inductively defined sets; §21.6 considers more refined algorithms. These algorithms are applied to subtyping for the important special case of “regular” infinite types in §21.7. §21.8 introduces µ-types as a finite notation for representing infinite types and proves that the more complex (but finitely implementable) subtype relation on µ-types corresponds to the ordinary coinductive definition of subtyping between infinite types. §21.9 proves termination of the subtyping algorithm for µ-types. §21.10 compares this algorithm with another algorithm due to Amadio and Cardelli. §21.11 briefly discusses iso-recursive types.
+
+## SECTION 21.1 Induction and Coinduction
+
+Assume we have fixed some universal set U as the domain of discourse for our inductive and coinductive definitions. U represents the set of “everything in the world,” and the role of an inductive or coinductive definition will be to pick out some subset of U. (Later on, we are going to choose U to be the set of all pairs of types, so that subsets of U are relations on types. For the present discussion, an arbitrary set U will do.) 21.1.1 Definition: A function F ∈P(U) →P(U) is monotone if X ⊆ Y implies
+
+[DISPLAY F(X) ⊆ F(Y). (Recall that P(U) is the set of all subsets of U.) | □]
+
+    In the following, we assume that F is some monotone function on P(U). We often refer to F as a generating function. 21.1.2 Definition: Let X be a subset of U. 1. X is F-closed if F(X) ⊆ X. 2. X is F-consistent if X ⊆ F(X).
+
+[DISPLAY 3. X is a fixed point of F if F(X) = X. | □]
+
+    A useful intuition for these definitions is to think of the elements of U as some sort of statements or assertions, and of F as representing a “justification” relation that, given some set of statements (premises), tells us what new statements (conclusions) follow from them. An F-closed set, then, is one that cannot be made any bigger by adding elements justified by F—it already contains all the conclusions that are justified by its members. An F-consistent set, on the other hand, is one that is “self-justifying”: every assertion in it is justified by other assertions that are also in it. A fixed point of F is a set that is both closed and consistent: it includes all the justifications required by its members, all the conclusions that follow from its members, and nothing else. 21.1.3 Example: Consider the following generating function on the three-element universe U = {a, b, c}:
+
+[DISPLAY E1(∅) | = | {c} | E1({a, b}) | = | {c} ⏎ E1({a}) | = | {c} | E1({a, c}) | = | {b, c} ⏎ E1({b}) | = | {c} | E1({b, c}) | = | {a, b, c} ⏎ E1({c}) | = | {b, c} | E1({a, b, c}) | = | {a, b, c}]
+
+There is just one E1-closed set—{a, b, c}—and four E1-consistent sets—∅, {c}, {b, c}, {a, b, c}.
+
+    E1 can be represented compactly by a collection of inference rules:
+
+[RULE ] premises: (c ‖ b ‖ c)  conclusion: (c ‖ b ‖ a)
+
+Each rule states that if all of the elements above the bar are in the input set,
+
+[DISPLAY then the element below is in the output set. | □]
+
+21.1.4 Theorem [Knaster-Tarski (Tarski, 1955)]: 1. The intersection of all F-closed sets is the least fixed point of F.
+
+[DISPLAY 2. The union of all F-consistent sets is the greatest fixed point of F. | □]
+
+Proof: We consider only part (2); the proof of part (1) is symmetric. Let C = {X | X ⊆ F(X)} be the collection of all F-consistent sets, and let P be the union of all these sets. Taking into account the fact that F is monotone and that, for any X ∈ C, we know both that X is F-consistent and that X ⊆ P,
+
+[DISPLAY S]
+
+we obtain X ⊆ F(X) ⊆ F(P). Consequently, P = X∈C X ⊆ F(P), i.e. P is F-consistent. Moreover, by its definition, P is the largest F-consistent set. Using the monotonicity of F again, we obtain F(P) ⊆ F(F(P)). This means, by the definition of C, that F(P) ∈ C. Hence, as for any member of C, we have F(P) ⊆ P, i.e. P is F-closed. Now we have established both that P is the largest F-consistent set and that P is a fixed point of F, so P is the largest
+
+[DISPLAY fixed point. | □]
+
+21.1.5 Definition: The least fixed point of F is written µF. The greatest fixed point
+
+[DISPLAY of F is written νF. | □]
+
+21.1.6 Example: For the sample generating function E1 shown above, we have µE1 =
+
+[DISPLAY νE1 = {a, b, c}. | □]
+
+21.1.7 Exercise [«]: Suppose a generating function E2 on the universe {a, b, c} is defined by the following inference rules:
+
+[RULE ] premises: (c ‖ a ‖ b)  conclusion: (a ‖ b ‖ c)
+
+Write out the set of pairs in the relation E2 explicitly, as we did for E1 above.
+
+[DISPLAY List all the E2-closed and E2-consistent sets. What are µE2 and νE2? | □]
+
+    Note that µF itself is F-closed (hence, it is the smallest F-closed set) and that νF is F-consistent (hence, it is the largest F-consistent set). This observation gives us a pair of fundamental reasoning tools:
+
+[21.1.8] Corollary [of 21.1.4]: 1. Principle of induction: If X is F-closed, then µF ⊆ X.
+
+[DISPLAY 2. Principle of coinduction: If X is F-consistent, then X ⊆ νF. | □]
+
+The intuition behind these principles comes from thinking of the set X as a predicate, represented as its characteristic set—the subset of U for which the predicate is true; showing that property X holds of an element x is the same as showing that x is in the set X. Now, the induction principle says that any property whose characteristic set is closed under F (i.e., the property is preserved by F) is true of all the elements of the inductively defined set µF.
+
+    The coinduction principle, on the other hand, gives us a method for establishing that an element x is in the coinductively defined set νF. To show x ∈ νF, it suffices to find a set X such that x ∈ X and X is F-consistent. Although it is a little less familiar than induction, the principle of coinduction is central to many areas of computer science; for example, it is the main proof technique in theories of concurrency based on bisimulation, and it lies at the heart of many model checking algorithms.
+
+    The principles of induction and coinduction are used heavily throughout the chapter. We do not write out every inductive argument in terms of generating functions and predicates; instead, in the interest of brevity, we often rely on familiar abbreviations such as structural induction. Coinductive arguments are presented more explicitly. 21.1.9 Exercise [Recommended, «««]: Show that the principles of ordinary induction on natural numbers (2.4.1) and lexicographic induction on pairs of num-
+
+[DISPLAY bers (2.4.4) follow from the principle of induction in 21.1.8. | □]
+
+## SECTION 21.2 Finite and Infinite Types
+
+We are going to instantiate the general definitions of greatest fixed points and the coinductive proof method with the specifics of subtyping. Before we can do this, though, we need to show precisely how to view types as (finite or infinite) trees.
+
+    For brevity, we deal in this chapter with just three type constructors: →, × , and Top. We represent types as (possibly infinite) trees with nodes labeled by one of the symbols →, × , or Top. The definition is specialized to our present needs; for a general treatment of infinite labeled trees see Courcelle (1983).
+
+    We write {1, 2}∗ for the set of sequences of 1s and 2s. Recall that the empty sequence is written •, and ik stands for k copies of i. If π and σ are sequences, then π,σ denotes the concatenation of π and σ. 21.2.1 Definition: A tree type (or, simply, a tree) is a partial function T ∈{1, 2}∗ ⇀ {→, × , Top} satisfying the following constraints:
+
+    • T(•) is defined;
+
+    • if T(π,σ) is defined then T(π) is defined;
+
+    • if T(π) = → or T(π) = × then T(π,1) and T(π,2) are defined;
+
+    • if T(π) = Top then T(π,1) and T(π,2) are undefined. A tree type T is finite if dom(T) is finite. The set of all tree types is written T ;
+
+[DISPLAY the subset of all finite tree types is written Tf. | □]
+
+    For notational convenience, we write Top for the tree T with T(•) = Top. When T1 and T2 are trees, we write T1 × T2 for the tree with (T1 × T2)(•) = × and (T1 × T2)(i,π) = Ti(π) and T1→T2 for the tree with (T1→T2)(•) = → and (T1→T2)(i,π) = Ti(π), for i = 1, 2. For example, (Top × Top)→Top denotes the finite tree type T defined by the function with T(•) = → and T(1) = × and T(2) = T(1,1) = T(1,2) = Top. We use ellipses informally for describing non-finite tree types. For example, Top→(Top→(Top→...)) corresponds to the type T defined by T(2k) = →, for all k ≥ 0, and T(2k,1) = Top, for all k ≥ 0. Figure 21-1 illustrates these conventions.
+
+    The set of finite tree types can be defined more compactly by a grammar:
+
+    T ::= Top
+
+[DISPLAY T × T ⏎ T→T]
+
+Formally, Tf is the least fixed point of the generating function described by the grammar. The universe of this generating function is the set of all finite and infinite trees labeled with Top, →, and × (i.e., the set formed by generalizing Definition 21.2.1 by dropping its two last conditions). The whole set T can be derived from the same generating function by taking the greatest fixed point instead of the least.
+
+[FIGURE Figure 21-1: Sample tree types.  (image: assets/fig/fig_p308_0.png)]
+
+21.2.2 Exercise [Recommended, ««]: Following the ideas in the previous paragraph, suggest a universe U and a generating function F ∈P(U) →P(U) such that the set of finite tree types Tf is the least fixed point of F and the set of all
+
+[DISPLAY tree types T is its greatest fixed point. | □]
+
+## SECTION 21.3 Subtyping
+
+We define subtype relations on finite tree types and on tree types in general as least and greatest fixed points, respectively, of monotone functions on certain universes. For subtyping on finite tree types the universe is the set Tf × Tf of pairs of finite tree types; our generating function will map subsets of this universe—that is, relations on Tf —to other subsets, and their fixed points will also be relations on Tf . For subtyping on arbitrary (finite or infinite) trees, the universe is T × T . 21.3.1 Definition [Finite subtyping]: Two finite tree types S and T are in the subtype relation (“S is a subtype of T”) if (S, T) ∈ µSf , where the monotone function Sf ∈P(Tf × Tf ) →P(Tf × Tf ) is defined by
+
+[DISPLAY Sf (R) | = | {(T, Top) | T ∈Tf } ⏎ ∪ | {(S1 × S2, T1 × T2) | (S1, T1), (S2, T2) ∈ R} ⏎ ∪ | {(S1→S2, T1→T2) | (T1, S1), (S2, T2) ∈ R}.]
+
+This generating function precisely captures the effect of the standard definition of the subtype relation by a collection of inference rules:
+
+[RULE ] premises: (T1 <: S1 ‖ S2 <: T2)  conclusion: (T <: Top ; S1 <: T1 ‖ S2 <: T2 ; S1 × S2 <: T1 × T2 ; The statement S <: T above the line in the second and third rules should be)
+
+read as “if the pair (S, T) is in the argument to Sf ” and below the line as “then
+
+[DISPLAY (S, T) is in the result.” | □]
+
+21.3.2 Definition [Infinite subtyping]: Two (finite or infinite) tree types S and T are in the subtype relation if (S, T) ∈ νS, where S ∈P(T × T ) →P(T × T ) is defined by:
+
+[DISPLAY S(R) | = | {(T, Top) | T ∈T } ⏎ ∪ | {(S1 × S2, T1 × T2) | (S1, T1), (S2, T2) ∈ R} ⏎ ∪ | {(S1→S2, T1→T2) | (T1, S1), (S2, T2) ∈ R}.]
+
+Note that the inference rule presentation of this relation is precisely the same as for the inductive relation above: all that changes is that we consider a larger universe of types and take a greatest instead of a least fixed point. □ 21.3.3 Exercise [«]: Check that νS is not the whole of T × T by exhibiting a pair
+
+[DISPLAY (S, T) that is not in νS. | □]
+
+21.3.4 Exercise [«]: Is there a pair of types (S, T) that is related by νS, but not by µS? What about a pair of types (S, T) that is related by νSf , but not by µSf ? □
+
+    One fundamental property of the subtype relation on infinite tree types— the fact that it is transitive—should be verified right away. (We have already seen in §16.1 that subtyping on finite types is transitive.) If the subtype relation were not transitive, the critical property of preservation of types under evaluation would immediately fail. To see this, suppose that there were types S, T, and U with S<:T and T<:U but not S<:U. Let s be a value of type S and f a function of type U→Top. Then the term (λx:T. f x) s could be typed, using the rule of subsumption once for each application, but this term reduces in one step to the ill-typed term f s. 21.3.5 Definition: A relation R ⊆U×U is transitive if R is closed under the monotone function TR(R) = {(x, y) | ∃z ∈U. (x, z), (z, y) ∈ R}—i.e., if TR(R) ⊆
+
+[DISPLAY R. | □]
+
+21.3.6 Lemma: Let F ∈P(U×U) →P(U×U) be a monotone function. If TR(F(R)) ⊆
+
+[DISPLAY F(TR(R)) for any R ⊆U × U, then νF is transitive. | □]
+
+Proof: Since νF is a fixed point, νF = F(νF), implying TR(νF) = TR(F(νF)). Therefore, by the lemma’s assumption, TR(νF) ⊆ F(TR(νF)). In other words, TR(νF) is F-consistent, so, by the principle of coinduction, TR(νF) ⊆ νF.
+
+[DISPLAY Equivalently, νF is transitive by Definition 21.3.5. | □]
+
+    This lemma is reminiscent of the traditional technique for establishing redundancy of the transitivity rule in inference systems, often called “cutelimination proofs” (see §16.1). The condition TR(F(R)) ⊆ F(TR(R)) corresponds to the crucial step in this technique: given that a certain statement can be obtained by taking some statements from R, applying rules from F, and then applying the rule of transitivity TR, we argue that the statement can instead be obtained by reversing the steps—first applying the rule of transitivity, and then rules from F. We use the lemma to establish transitivity of the subtype relation.
+
+[21.3.7] Theorem: νS is transitive. □ Proof: By Lemma 21.3.6, it suffices to show that TR(S(R)) ⊆ S(TR(R)) for any R ⊆T × T . Let (S, T) ∈ TR(S(R)). By the definition of TR, there exists some U ∈T such that (S, U), (U, T) ∈ S(R). Our goal is to show that (S, T) ∈ S(TR(R)). Consider the possible shapes of U. Case: U = Top Since (U, T) ∈ S(R), the definition of S implies that T must be Top. But (A, Top) ∈ S(Q) for any A and Q; in particular, (S, T) = (S, Top) ∈ S(TR(R)). Case: U = U1 × U2 If T = Top, then (S, T) ∈ S(TR(R)) as in the previous case. Otherwise, (U, T) ∈ S(R) implies T = T1 × T2, with (U1, T1), (U2, T2) ∈ R. Similarly, (S, U) ∈ S(R) implies S = S1 × S2, with (S1, U1), (S2, U2) ∈ R. By the definition of TR, we have (S1, T1), (S2, T2) ∈ TR(R), from which (S1 × S2, T1 × T2) ∈ S(TR(R)) follows from the definition of S. Case: U = U1→U2
+
+[DISPLAY Similar. | □]
+
+21.3.8 Exercise [Recommended, ««]: Show that the subtype relation on infinite tree
+
+[DISPLAY types is also reflexive. | □]
+
+    The following section continues the discussion of transitivity by comparing its treatment in standard accounts of subtyping for finite types and in the present account of subtyping for infinite tree types. It can be skipped or skimmed on a first reading.
+
+## SECTION 21.4 A Digression on Transitivity
+
+We saw in Chapter 16 that standard formulations of inductively defined subtype relations generally come in two forms: a declarative presentation that is optimized for readability and an algorithmic presentation that corresponds more or less directly to an implementation. In simple systems, the two presentations are fairly similar; in more complex systems, they can be quite different, and proving that they define the same relation on types can pose a significant challenge. (We will see an example of this in Chapter 28; many others have been studied.)
+
+    One of the most distinctive differences between declarative and algorithmic presentations is that declarative presentations include an explicit rule of transitivity—if S<:U and U<:T then S<:T—while algorithmic systems do not. This rule is useless in an algorithm, since applying it in a goal-directed manner would involve guessing U.
+
+    The rule of transitivity plays two useful roles in declarative systems. First, it makes it obvious to the reader that the subtype relation is, indeed, transitive. Second, transitivity often allows other rules to be stated in simpler, more primitive forms; in algorithmic presentations, these simple rules need to be combined into heavier mega-rules that take into account all possible combinations of the simpler ones. For example, in the presence of transitivity, the rules for “depth subtyping” within record fields, “width subtyping” by adding new fields, and “permutation” of fields can be stated separately, making them all easier to understand, as we did in §15.2. Without transitivity, the three rules must be merged into a single one that takes width, depth, and permutation into account all at once, as we did in §16.1.
+
+    Somewhat surprisingly, the possibility of giving a declarative presentation with the rule of transitivity turns out to be a consequence of a “trick” that can be played with inductive, but not coinductive, definitions. To see why, observe that the property of transitivity is a closure property—it demands that the subtype relation be closed under the transitivity rule. Since the subtype relation for finite types is itself defined as the closure of a set of rules, we can achieve closure under transitivity simply by adding it to the other rules. This is a general property of inductive definitions and closure properties: the union of two sets of rules, when applied inductively, generates the least relation that is closed under both sets of rules separately. This fact can be formulated more abstractly in terms of generating functions: 21.4.1 Proposition: Suppose F and G are monotone functions, and let H(X) = F(X)∪G(X). Then µH is the smallest set that is both F-closed and G-closed. □ Proof: First, we show that µH is closed under both F and G. By definition, µH = H(µH) = F(µH) ∪ G(µH), so F(µH) ⊆ µH and G(µH) ⊆ µH. Second, we show that µH is the least set closed under both F and G. Suppose there is some set X such that F(X) ⊆ X and G(X) ⊆ X. Then H(X) = F(X)∪G(X) ⊆ X, that is, X is H-closed. Since µH is the least H-closed set (by the Knaster-Tarski
+
+[DISPLAY theorem), we have µH ⊆ X. | □]
+
+    Unfortunately, this trick for achieving transitive closure does not work when we are dealing with coinductive definitions. As the following exercise shows, adding transitivity to the rules generating a coinductively defined relation always gives us a degenerate relation. 21.4.2 Exercise [«]: Suppose F is a generating function on the universe U. Show that the greatest fixed point νFTR of the generating function
+
+[DISPLAY FTR(R) = F(R) ∪ TR(R) ⏎ is the total relation on U × U. | □]
+
+    In the coinductive setting, then, we drop declarative presentations and work just with algorithmic ones.
+
+## SECTION 21.5 Membership Checking
+
+We now turn our attention to the central question of the chapter: how to decide, given a generating function F on some universe U and an element x ∈U, whether or not x falls in the greatest fixed point of F. Membership checking for least fixed points is addressed more briefly (in Exercise 21.5.13).
+
+    A given element x ∈U can, in general, be generated by F in many ways. That is, there can be more than one set X ⊆U such that x ∈ F(X). Call any such set X a generating set for x. Because of the monotonicity of F, any superset of a generating set for x is also a generating set for x, so it makes sense to restrict our attention to minimal generating sets. Going one step further, we can focus on the class of “invertible” generating functions, where each x has at most one minimal generating set. 21.5.1 Definition: A generating function F is said to be invertible if, for all x ∈U, the collection of sets
+
+    Gx = {X ⊆U | x ∈ F(X)} either is empty or contains a unique member that is a subset of all the others. When F is invertible, the partial function supportF ∈U ⇀ P(U) is defined as follows:
+
+[DISPLAY ( ⏎ X | if X ∈ Gx and ∀X′ ∈ Gx. X ⊆ X′]
+
+    supportF(x) = ↑ if Gx = ∅ The support function is lifted to sets as follows:
+
+[DISPLAY ( S ⏎ x∈X supportF(x) | if ∀x ∈ X. supportF(x)↓ ⏎ supportF(X) = | ↑ | otherwise]
+
+When F is clear from context, we will often omit the subscript in supportF
+
+[DISPLAY (and similar functions based on F that we define later). | □]
+
+21.5.2 Exercise [««]: Verify that Sf and S, the generating functions for the subtyping relations from Definitions 21.3.1 and 21.3.2, are invertible, and give their
+
+[DISPLAY support functions. | □]
+
+    Our goal is to develop algorithms for checking membership in the least and greatest fixed points of a generating function F. The basic steps in these algorithms will involve “running F backwards”: to check membership for an element x, we need to ask how x could have been generated by F. The advantage of an invertible F is that there is at most one way to generate a given x. For a non-invertible F, elements can be generated in multiple ways, leading to a combinatorial explosion in the number of paths that the algorithm must explore. From now on, we restrict our attention to invertible generating functions. 21.5.3 Definition: An element x is F-supported if supportF(x)↓; otherwise, x is Funsupported. An F-supported element is called F-ground if supportF(x) =
+
+[DISPLAY ∅. | □]
+
+    Note that an unsupported element x does not appear in F(X) for any X, while a ground x is in F(X) for every X.
+
+    An invertible function can be visualized as a support graph. For example, Figure 21-2 defines a function E on the universe {a, b, c, d, e, f, g, h, i} by showing which elements are needed to support a given element of the universe: for a given x, the set support E(x) contains every y for which there is an arrow from x to y. An unsupported element is denoted by a slashed circle. In this example, i is the only unsupported element and g is the only ground element. (Note that, according to our definition, h is supported, even though its support set includes an unsupported element.) 21.5.4 Exercise [«]: Give inference rules corresponding to this function, as we did in Example 21.1.3. Check that E({b, c}) = {g, a, d}, that E({a, i}) = {g, h}, and that the sets of elements marked in the figure as µE and νE are indeed the
+
+[DISPLAY least and the greatest fixed points of E. | □]
+
+    Thinking about the graph in Figure 21-2 suggests the idea that an element x is in the greatest fixed point iffno unsupported element is reachable from
+
+[FIGURE Figure 21-2: A sample support function  (image: assets/fig/fig_p314_0.png)]
+
+x in the support graph. This suggests an algorithmic strategy for checking whether x is in νF: enumerate all elements reachable from x via the support function; return failure if an unsupported element occurs in the enumeration; otherwise, succeed. Observe, however, that there can be cycles of reachability between the elements, and the enumeration procedure must take some precautions against falling into an infinite loop. We will pursue this idea for the remainder of this section. 21.5.5 Definition: Suppose F is an invertible generating function. Define the booleanvalued function gfpF (or just gfp) as follows:
+
+[DISPLAY gfp(X) = | if support(X) ↑, then false ⏎ else if support(X) ⊆ X, then true ⏎ else gfp(support(X) ∪ X).]
+
+Intuitively, gfp starts from X and keeps enriching it using support until either it becomes consistent or else an unsupported element is found. We extend
+
+[DISPLAY gfp to individual elements by taking gfp(x) = gfp({x}). | □]
+
+21.5.6 Exercise [«]: Another observation that can be made from Figure 21-2 is that an element x of νF is not a member of µF if x participates in a cycle in the support graph (or if there is a path from x to an element that participates in a cycle). Is the converse also true—that is, if x is a member of νF but not µF,
+
+[DISPLAY is it necessarily the case that x leads to a cycle? | □]
+
+    The remainder of the section is devoted to proving the correctness and termination of gfp. (First-time readers may want to skip this material and jump to the next section.) We start by observing a couple of properties of the support function.
+
+[DISPLAY 21.5.7 | Lemma: X ⊆ F(Y) iff supportF(X)↓ and supportF(X) ⊆ Y. | □]
+
+Proof: It suffices to show that x ∈ F(Y) iff support(x)↓ and support(x) ⊆ Y. Suppose first that x ∈ F(Y). Then Y ∈ Gx = {X ⊆U | x ∈ F(X)}—that is, Gx ≠ ∅. Therefore, since F is invertible, support(x), the smallest set in Gx, exists and support(x) ⊆ Y. Conversely, if support(x) ⊆ Y, then F(support(x)) ⊆ F(Y) by monotonicity. But x ∈ F(support(x)) by the definition of support, so
+
+[DISPLAY x ∈ F(Y). | □]
+
+21.5.8 Lemma: Suppose P is a fixed point of F. Then X ⊆ P iff supportF(X)↓ and
+
+[DISPLAY supportF(X) ⊆ P. | □ ⏎ Proof: Recall that P = F(P) and apply Lemma 21.5.7. | □]
+
+    Now we can prove partial correctness of gfp. (We are not concerned with total correctness yet, because some generating functions will make gfp diverge. We prove termination for a restricted class of generating functions later in the section.)
+
+[21.5.9] Theorem: 1. If gfpF(X) = true, then X ⊆ νF.
+
+[DISPLAY 2. If gfpF(X) = false, then X̸ ⊆ νF. | □]
+
+Proof: The proof of each clause proceeds by induction on the recursive structure of a run of the algorithm. 1. From the definition of gfp, it is easy to see that there are two cases where
+
+    gfp(X) can return true. If gfp(X) = true because support(X) ⊆ X, then, by
+
+    Lemma 21.5.7, we have X ⊆ F(X), i.e., X is F-consistent; thus, X ⊆ νF
+
+    by the coinduction principle. On the other hand, if gfp(X) = true be-
+
+    cause gfp(support(X) ∪ X) = true, then, by the induction hypothesis,
+
+    support(X) ∪ X ⊆ νF, and so X ⊆ νF. 2. Again, there are two ways to get gfp(X) = false. Suppose first that gfp(X) =
+
+    false because support(X) ↑. Then X̸ ⊆ νF by Lemma 21.5.8. On the other
+
+    hand, suppose gfp(X) = false because gfp(support(X) ∪ X) = false. By
+
+    the induction hypothesis, support(X) ∪ X̸ ⊆ νF. Equivalently, X̸ ⊆ νF or
+
+    support(X)̸ ⊆ νF. Either way, X̸ ⊆ νF (using Lemma 21.5.8 in the second
+
+[DISPLAY case). | □]
+
+    Next, we identify a sufficient termination condition for gfp, giving a class of generating functions for which the algorithm is guaranteed to terminate. To describe the class, we need some additional terminology. 21.5.10 Definition: Given an invertible generating function F and an element x ∈U, the set predF(x) (or just pred(x)) of immediate predecessors of x is
+
+[DISPLAY ( ⏎ ∅ | if support(x) ↑]
+
+    pred(x) =
+
+[DISPLAY support(x) | if support(x)↓]
+
+and its extension to sets X ⊆U is
+
+[DISPLAY []
+
+    pred(X) = pred(x).
+
+[DISPLAY x∈X]
+
+The set reachableF(X) (or just reachable(X)) of all elements reachable from a set X via support is defined as
+
+[DISPLAY []
+
+    reachable(X) = predn(X).
+
+[DISPLAY n≥0]
+
+and its extension to single elements x ∈U is
+
+    reachable(x) = reachable({x}). An element y ∈U is reachable from an element x if y ∈ reachable(x). □ 21.5.11 Definition: An invertible generating function F is said to be finite state if
+
+[DISPLAY reachable(x) is finite for each x ∈U. | □]
+
+    For a finite-state generating function, the search space explored by gfp is finite and gfp always terminates: 21.5.12 Theorem: If reachableF(X) is finite, then gfpF(X) is defined. Consequently,
+
+[DISPLAY if F is finite state, then gfpF(X) terminates for any finite X ⊆U. | □]
+
+Proof: For each recursive call gfp(Y) in the call graph generated by the original invocation gfp(X), we have Y ⊆ reachable(X). Moreover, Y strictly increases on each call. Since reachable(X) is finite, m(Y) = |reachable(X)| −|Y|
+
+[DISPLAY serves as a termination measure for gfp. | □]
+
+21.5.13 Exercise [«««]: Suppose F is an invertible generating function. Define the function lfpF (or just lfp) as follows:
+
+[DISPLAY lfp(X) = | if support(X) ↑, then false ⏎ else if X = ∅, then true ⏎ else lfp(support(X)).]
+
+Intuitively, lfp works by starting with a set X and using the support relation to reduce it until it becomes empty. Prove that this algorithm is partially correct, in the sense that 1. If lfpF(X) = true, then X ⊆ µF. 2. If lfpF(X) = false, then X̸ ⊆ µF. Can you find a class of generating functions for which lfpF is guaranteed to
+
+[DISPLAY terminate on all finite inputs? | □]
+
+## SECTION 21.6 More Efficient Algorithms
+
+Although the gfp algorithm is correct, it is not very efficient, since it has to recompute the support of the whole set X every time it makes a recursive call. For example, in the following trace of gfp on the function E from Figure 21-2,
+
+[DISPLAY gfp({a})]
+
+    = gfp({a, b, c})
+
+    = gfp({a, b, c, e, f, g})
+
+    = gfp({a, b, c, e, f, g, d})
+
+    = true. Note that support(a) is recomputed four times. We can refine the algorithm to eliminate this redundant recomputation by maintaining a set A of assumptions whose support sets have already been considered and a set X of goals whose support has not yet been considered. 21.6.1 Definition: Suppose F is an invertible generating function. Define the function gfpaF (or just gfpa) as follows (the superscript “a” is for “assumptions”):
+
+[DISPLAY gfpa(A, X) = | if support(X) ↑, then false ⏎ else if X = ∅, then true ⏎ else gfpa(A ∪ X, support(X) \ (A ∪ X)). ⏎ In order to check x ∈ νF, compute gfpa(∅, {x}). | □]
+
+    This algorithm (like the two following algorithms in this section) computes the support of each element at most once. A trace for the above example looks like this:
+
+[DISPLAY gfpa(∅, {a})]
+
+    = gfpa({a}, {b, c})
+
+    = gfpa({a, b, c}, {e, f, g})
+
+    = gfpa({a, b, c, e, f, g}, {d})
+
+    = gfpa({a, b, c, e, f, g, d}, ∅)
+
+    = true.
+
+    Naturally, the correctness statement for this algorithm is slightly more elaborate than the one we saw in the previous section.
+
+[21.6.2] Theorem: 1. If supportF(A) ⊆ A ∪ X and gfpaF(A, X) = true, then A ∪ X ⊆ νF.
+
+[DISPLAY 2. If gfpaF(A, X) = false, then X̸ ⊆ νF. | □ ⏎ Proof: Similar to 21.5.9. | □]
+
+    The remainder of this section examines two more variations on the gfp algorithm that correspond more closely to well-known subtyping algorithms for recursive types. First-time readers may want to skip to the beginning of the next section. 21.6.3 Definition: A small variation on gfpa has the algorithm pick just one element at a time from X and expand its support. The new algorithm is called gfpsF (or just gfps, “s” being for “single”).
+
+[DISPLAY gfps(A, X) = | if X = ∅, then true ⏎ else let x be some element of X in ⏎ if x ∈ A then gfps(A, X \ {x}) ⏎ else if support(x) ↑ then false ⏎ else gfps(A ∪{x}, (X ∪ support(x)) \ (A ∪{x})).]
+
+The correctness statement (i.e., the invariant of the recursive “loop”) for this algorithm is exactly the same as Theorem 21.6.2.
+
+    Unlike the above algorithm, many existing algorithms for recursive subtyping take just one candidate element, rather than a set, as an argument. Another small modification to our algorithm makes it more similar to these. The modified algorithm is no longer tail recursive, since it uses the call stack to remember subgoals that have not yet been checked. Another change is that the algorithm both takes a set of assumptions A as an argument and returns a new set of assumptions as a result. This allows it to record the subtyping assumptions that have been generated during completed recursive calls and reuse them in later calls. In effect, the set of assumptions is “threaded” through the recursive call graph—whence the name of the algorithm, gfpt. 21.6.4 Definition: Given an invertible generating function F, define the function gfptF (or just gfpt) as follows:
+
+[DISPLAY gfpt(A, x) = | if x ∈ A, then A ⏎ else if support(x) ↑, then fail ⏎ else ⏎ let {x1, . . . , xn} = support(x) in ⏎ let A0 = A ∪{x} in ⏎ let A1 = gfpt(A0, x1) in ⏎ . . . ⏎ let An = gfpt(An−1, xn) in ⏎ An.]
+
+To check x ∈ νF, compute gfpt(∅, x). If this call succeeds, then x ∈ νF; if it fails, then x̸ ∈ νF. We use the following convention for failure: if an expression B fails, then “let A = B in C” also fails. This avoids writing explicit
+
+[DISPLAY “exception handling” clauses for every recursive invocation of gfpt. | □]
+
+    The correctness statement for this algorithm must again be refined from what we had above, taking into account the non-tail-recursive nature of this formulation by positing an extra “stack” X of elements whose supports remain to be checked.
+
+[21.6.5] Lemma: 1. If gfptF(A, x) = A′, then A ∪{x} ⊆ A′. 2. For all X, if supportF(A) ⊆ A∪X∪{x} and gfptF(A, x) = A′, then supportF(A′)
+
+[DISPLAY ⊆ A′ ∪ X. | □]
+
+Proof: Part (1) is a routine induction on the recursive structure of a run of the algorithm.
+
+    Part (2) also goes by induction on the recursive structure of a run of the algorithm. If x ∈ A, then A′ = A and the desired conclusion follows immediately from the assumption. On the other hand, suppose A′ ≠ A, and consider the special case where support(x) contains two elements x1 and x2—the general case (not shown here) is proved similarly, using an inner induction on the size of support(x). The algorithm calculates A0, A1, and A2 and returns A2. We want to show, for an arbitrary X0, that if support(A) ⊆ A ∪{x} ∪ X0, then support(A2) ⊆ A2 ∪ X0. Let X1 = X0 ∪{x2}. Since
+
+    support(A0) = support(A) ∪ support(x)
+
+[DISPLAY = | support(A) ∪{x1, x2} ⏎ ⊆ | A ∪{x} ∪ X0 ∪{x1, x2} ⏎ = | A0 ∪ X0 ∪{x1, x2} ⏎ = | A0 ∪ X1 ∪{x1},]
+
+we can apply the induction hypothesis to the first recursive call by instantiating the universally quantified X with X1. This yields support(A1) ⊆ A1 ∪X1 = A1 ∪{x2} ∪ X0. Now, we can apply the induction hypothesis to the second recursive call by instantiating the universally quantified X with X0 to obtain
+
+[DISPLAY the desired result: support(A2) ⊆ A2 ∪ X0. | □]
+
+[21.6.6] Theorem: 1. If gfptF(∅, x) = A′, then x ∈ νF.
+
+[DISPLAY 2. If gfptF(∅, x) = fail, then x ∉ νF. | □]
+
+Proof: For part (1), observe that, by Lemma 21.6.5(1), x ∈ A′. Instantiating part (2) of the lemma with X = ∅, we obtain support(A′) ⊆ A′—that is, A′ is F-consistent by Lemma 21.5.7, and so A′ ⊆ νF by coinduction. For part (2), we argue (by an easy induction on the depth of a run of the gfptF algorithm, using Lemma 21.5.8) that if, for some A, we have gfptF(A, x) = fail, then x ∉ νF. □
+
+    Since all of the algorithms in this section examine the reachable set, a sufficient termination condition for all of them is the same as that of the original gfp algorithm: they terminate on all inputs when F is finite state.
+
+## SECTION 21.7 Regular Trees
+
+At this point, we have developed generic algorithms for checking membership in a set defined as the greatest fixed point of a generating function F, assuming that F is invertible and finite state; separately, we have shown how to define subtyping between infinite trees as the greatest fixed point of a particular generating function S. The obvious next step is to instantiate one of our algorithms with S. Of course, this concrete algorithm will not terminate on all inputs, since in general the set of states reachable from a given pair of infinite types can be infinite. But, as we shall see in this section, if we restrict ourselves to infinite types of a certain well-behaved form, so-called regular types, then the sets of reachable states will be guaranteed to remain finite and the subtype checking algorithm will always terminate. 21.7.1 Definition: A tree type S is a subtree of a tree type T if S = λσ. T(π,σ) for some π—that is, if the function S from paths to symbols can be obtained from the function T by adding some constant prefix π to the argument paths we give to T; the prefix π corresponds to the path from the root of T to the
+
+[DISPLAY root of S. We write subtrees(T) for the set of all subtrees of T. | □]
+
+21.7.2 Definition: A tree type T ∈T is regular if subtrees(T) is finite—i.e., if T has finitely many distinct subtrees. The set of regular tree types is written Tr. □
+
+[21.7.3] Examples: 1. Every finite tree type is regular; the number of distinct subtrees is at most
+
+    the number of nodes. The number of distinct subtrees of a tree type can be
+
+    strictly less than the number of nodes. For example, T = Top→(Top × Top)
+
+    has five nodes but only three distinct subtrees (T itself, Top × Top, and
+
+    Top). 2. Some infinite tree types are regular. For example, the tree
+
+[DISPLAY T = Top × (Top × (Top × ...))]
+
+    has just two distinct subtrees (T itself and Top). 3. The tree type
+
+[DISPLAY T = B × (A × (B × (A × (A × (B × (A × (A × (A × (B × ...)]
+
+    where pairs of consecutive Bs are separated by increasingly many As, is
+
+    not regular. Because T is irregular, the set reachableS(T, T) containing all
+
+    the subtyping pairs needed to justify the statement T<:T is infinite. □ 21.7.4 Proposition: The restriction Sr of the generating function S to regular tree
+
+[DISPLAY types is finite state. | □]
+
+Proof: We need to show that for any pair (S,T) of regular tree types, the set reachableSr (S, T) is finite. Observe that reachableSr (S, T) ⊆ subtrees(S) × subtrees(T); the latter is finite, since both subtrees(S) and subtrees(T) are. □
+
+    This means that we can obtain a decision procedure for the subtype relation on regular tree types by instantiating one of the membership algorithms with S. Naturally, for this to work in a practical implementation, regular trees must be represented by some finite structures. One such representation, µ-notation, is discussed in the next section.
+
+## SECTION 21.8 µ-Types
+
+This section develops the finite µ-notation, defines subtyping on µ-expressions, and establishes the correspondence between this notion of subtyping and the subtyping on tree types. 21.8.1 Definition: Let X range over a fixed countable set {X1, X2, . . .} of type variables. The set Tmraw of raw µ-types is the set of expressions defined by the following grammar:
+
+[DISPLAY T | ::= | X ⏎ Top ⏎ T × T ⏎ T→T ⏎ µX.T]
+
+The syntactic operator µ is a binder, and gives rise, in the standard way, to notions of bound and free variables, closed raw µ-types, and equivalence of raw µ-types up to renaming of bound variables. FV(T) denotes the set of free variables of a raw µ-type T. The capture-avoiding substitution [X , S]T of a raw µ-type S for free occurrences of X in a raw µ-type T is defined as usual. □
+
+    Raw µ-types have to be restricted a little to achieve a tight correspondence with regular trees: we want to be able to “read off” a tree type as the infinite unfolding of a given µ-type, but there are raw µ-types that cannot be reasonably interpreted as representations of tree types. These types have subexpressions of the form µX.µX1...µXn.X, where the variables X1 through Xn are distinct from X. For example, consider T = µX.X. Unfolding of T gives T again, so we cannot read offany tree by unfolding T. This leads us to the following restriction. 21.8.2 Definition: A raw µ-type T is contractive if, for any subexpression of T of the form µX.µX1...µXn.S, the body S is not X. Equivalently, a raw µ-type is contractive if every occurrence of a µ-bound variable in the body is separated from its binder by at least one → or × .
+
+    A raw µ-type is called simply a µ-type if it is contractive. The set of µ-types is written Tm.
+
+    When T is a µ-type, we write µ-height(T) for the number of µ-bindings at
+
+[DISPLAY the front of T. | □]
+
+    The common understanding of µ-types as finite notation for infinite regular tree types is formalized by the following function. 21.8.3 Definition: The function treeof , mapping closed µ-types to tree types, is defined inductively as follows:
+
+[DISPLAY treeof (Top)(•) | = | Top]
+
+    treeof (T1→T2)(•) = →
+
+    treeof (T1→T2)(i,π) = treeof (Ti)(π)
+
+    treeof (T1 × T2)(•) = ×
+
+    treeof (T1 × T2)(i,π) = treeof (Ti)(π)
+
+    treeof (µX.T)(π) = treeof ([X , µX.T]T)(π)
+
+[FIGURE Figure 21-3: Sample treeof application  (image: assets/fig/fig_p323_0.png)]
+
+To verify that this definition is proper (i.e., exhaustive and terminating), note the following: 1. Every recursive use of treeof on the right-hand side reduces the lexico-
+
+    graphic size of the pair (|π|, µ-height(T)): the cases for S→T and S × T
+
+    reduce |π| and the case for µX.T preserves |π| but reduces µ-height(T). 2. All recursive calls preserve contractiveness and closure of the argument
+
+    types. In particular, the type µX.T is contractive and closed iffits unfold-
+
+    ing [X , µX.T]T is. This justifies the unfolding step in the definition of
+
+    treeof (µX.T). The treeof function is lifted to pairs of types by defining treeof (S, T) =
+
+[DISPLAY (treeof (S), treeof (T)). | □]
+
+    An sample application of treeof to a µ-type is shown in Figure 21-3.
+
+    The subtype relation for tree types was defined in §21.3 as the greatest fixed point of the generating function S. In the present section, we extended the syntax of types with µ-types, whose behavior is intuitively described by the rules of (right and left, correspondingly) µ-folding:
+
+[RULE ] premises: ()  conclusion: (S <: [X , µX.T]T ‖ [X , µX.S]S <: T ; S <: µX.T ‖ and ‖ µX.S <: T)
+
+Formally, we define subtyping for µ-types by giving a generating function Sm, with three clauses identical to the definition of S and two additional clauses corresponding to the µ-folding rules. 21.8.4 Definition: Two µ-types S and T are said to be in the subtype relation if (S, T) ∈ νSm, where the monotone function Sm ∈P(Tm × Tm) →P(Tm × Tm) is defined by:
+
+    Sm(R) = {(S, Top) | S ∈Tm}
+
+[DISPLAY ∪ | {(S1 × S2, T1 × T2) | (S1, T1), (S2, T2) ∈ R} ⏎ ∪ | {(S1→S2, T1→T2) | (T1, S1), (S2, T2) ∈ R} ⏎ ∪ | {(S, µX.T) | (S, [X , µX.T]T) ∈ R} ⏎ ∪ | {(µX.S, T) | ([X , µX.S]S, T) ∈ R, T ≠ Top, and T ≠ µY.T1}.]
+
+Note that this definition does not embody precisely the µ-folding rules above: we have introduced an asymmetry between its final and penultimate clauses to make it invertible (otherwise, the clauses would overlap). However, as the next exercise shows, Sm generates the same subtype relation as the more natural generating function Sd whose clauses exactly correspond to the in-
+
+[DISPLAY ference rules. | □]
+
+21.8.5 Exercise [«««]: Write down the function Sd mentioned above, and demon-
+
+[DISPLAY strate that it is not invertible. Prove that νSd = νSm. | □]
+
+    The generating function Sm is invertible because the corresponding support function is well-defined:
+
+[DISPLAY  ⏎ ∅ | if T = Top ⏎  ⏎ {(S1, T1), (S2, T2)} | if S = S1 × S2 and ⏎ T = T1 × T2 ⏎ {(T1, S1), (S2, T2)} | if S = S1→S2 and ⏎ supportSm(S, T) = | T = T1→T2 ⏎  ⏎ {(S, [X , µX.T1]T1)} | if T = µX.T1 ⏎ {([X , µX.S1]S1, T)} | if S = µX.S1 and ⏎ T ≠ µX.T1, T ≠ Top ⏎ ↑ | otherwise.]
+
+    The subtype relation on µ-types so far has been introduced independently of the previously defined subtyping on tree types. Since we think of µ-types as just a way of representing regular types in a finite form, it is necessary to ensure that the two notions of subtyping correspond to each other. The next theorem (21.8.7) establishes this correspondence. But first, we need a technical lemma. 21.8.6 Lemma: Suppose that R ⊆Tm ×Tm is Sm-consistent. For any (S, T) ∈ R, there is some (S′, T′) ∈ R such that treeof (S′, T′) = treeof (S, T) and neither S′ nor
+
+[DISPLAY T′ starts with µ. | □]
+
+Proof: By induction on the total number of µs at the front of S and T. If neither S nor T starts with µ, then we can take (S′, T′) = (S, T). On the other hand, if (S, T) = (S, µX.T1), then by the Sm-consistency of R, we have (S, T) ∈ Sm(R), so (S′′, T′′) = (S, [X , µX.T1]T1) ∈ R. Since T is contractive, the result T′′ of unfolding T has one fewer µ at the front than T does. By the induction hypothesis, there is some (S′, T′) ∈ R such that neither S′ nor T′ starts with µ and such that treeof (S′′, T′′) = (S′, T′). Since, by the definition of treeof , treeof (S, T) = treeof (S′′, T′′), the pair (S′, T′) is the one we need. The case
+
+[DISPLAY where (S, T) = (µX.S1, T) is similar. | □]
+
+21.8.7 Theorem: Let (S, T) ∈Tm × Tm. Then (S, T) ∈ νSm iff treeof (S, T) ∈ νS. □ Proof: First, let us consider the “only if” direction—that (S, T) ∈ νSm implies treeof (S, T) ∈ νS. Let (A, B) = treeof (S, T) ∈T × T . By the coinduction principle, the result will follow if we can exhibit an S-consistent set Q ∈T × T such that (A, B) ∈ Q. Our claim is that Q = treeof (νSm) is such a set. To verify this, we must show that (A′, B′) ∈ S(Q) for every (A′, B′) ∈ Q.
+
+    Let (S′, T′) ∈ νSm be a pair of µ-types such that treeof (S′, T′) = (A′, B′). By Lemma 21.8.6, we may assume that neither S′ nor T′ starts with µ. Since νSm is Sm-consistent, (S′, T′) must be supported by one of the clauses in the definition of Sm—i.e., it must have one of the following shapes. Case: (S′, T′) = (S′, Top) Then B′ = Top, and (A′, B′) ∈ S(Q) by the definition of S. Case: (S′, T′) = (S1 × S2, T1 × T2) with (S1, T1), (S2, T2) ∈ νSm By the definition of treeof , we have B′ = treeof (T′) = B1 × B2, where each Bi = treeof (Ti). Similarly, A′ = A1 × A2, where Ai = treeof (Si). Applying treeof to these pairs gives (A1, B1), (A2, B2) ∈ Q. But then, by the definition of S, we have (A, B) = (A1 × A2, B1 × B2) ∈ S(Q). Case: (S′, T′) = (S1→S2, T1→T2) with (T1, S1), (S2, T2) ∈ νSm Similar.
+
+    Next, let us check the “if” direction of the theorem—that treeof (S, T) ∈ νS implies (S, T) ∈ νSm. By the coinduction principle, it suffices to exhibit an Sm-consistent set R ∈Tm × Tm with (S, T) ∈ R. We claim that R = {(S′, T′) ∈ Tm × Tm | treeof (S′, T′) ∈ νS}. Clearly, (S, T) ∈ R. To finish the proof, we must now show that (S′, T′) ∈ R implies (S′, T′) ∈ Sm(R).
+
+    Note that, since νS is S-consistent, any pair (A′, B′) ∈ νS must have one of the forms (A′, Top), (A1 × A2, B1 × B2), or (A1→A2, B1→B2). From this and the definition of treeof , we see that any pair (S′, T′) ∈ R must have one of the forms (S′, Top), (S1 × S2, T1 × T2), (S1→S2, T1→T2), (S′, µX.T1), or (µX.S1, T′). We consider each of these cases in turn. Case: (S′, T′) = (S′, Top) Then (S′, T′) ∈ Sm(R) immediately, by the definition of Sm. Case: (S′, T′) = (S1 × S2, T1 × T2) Let (A′, B′) = treeof (S′, T′). Then (A′, B′) = (A1 × A2, B1 × B2), with Ai = treeof (Si) and Bi = treeof (Ti). Since (A′, B′) ∈ νS, the S-consistency of νS implies that (Ai, Bi) ∈ νS, which in turn yields (Si, Ti) ∈ R, by the definition of R. The definition of Sm yields (S′, T′) = (S1 × S2, T1 × T2) ∈ Sm(R). Case: (S′, T′) = (S1→S2, T1→T2) Similar. Case: (S′, T′) = (S′, µX.T1) Let T′′ = [X , µX.T1]T1. By definition, treeof (T′′) = treeof (T′). Therefore, by the definition of R, we have (S′, T′′) ∈ R, and so (S′, T′) ∈ Sm(R), by the definition of Sm. Case: (S′, T′) = (µX.S1, T′) If T′ = Top or T′ starts with µ, then one of the cases above applies; otherwise,
+
+[DISPLAY the argument is similar to the previous one. | □]
+
+    The correspondence established by the theorem is a statement of soundness and completeness of subtyping between µ-types, as defined in this section, with respect to the ordinary subtype relation between infinite tree types, restricted to those tree types that can be represented by finite µ-expressions.
+
+## SECTION 21.9 Counting Subexpressions
+
+Instantiating the generic algorithm gfpt (21.6.4) with the specific support function supportSm for the subtype relation on µ-types (21.8.4) yields the subtyping algorithm shown in Figure 21-4. The argument in Section 21.6 shows that the termination of this algorithm can be guaranteed if reachableSm(S, T) is finite for any pair of µ-types (S, T). The present section is devoted to proving that this is the case (Proposition 21.9.11).
+
+    At first glance, the property seems almost obvious, but proving it rigorously requires a surprising amount of work. The difficulty is that there are two possible ways of defining the set of “closed subexpressions” of a µ-type. One, which we call top-down subexpressions, directly corresponds to the subexpressions generated by support Sm. The other, called bottom-up subexpressions, supports a straightforward proof that the set of closed subexpressions of every closed µ-type is finite. The termination proof proceeds by defining both of these sets and showing that the former is a subset of the
+
+[FIGURE Figure 21-4: Concrete subtyping algorithm for µ-types  (image: assets/fig/fig_p327_0.png)]
+
+latter (Proposition 21.9.10). The development here is based on Brandt and Henglein’s (1997). 21.9.1 Definition: A µ-type S is a top-down subexpression of a µ-type T, written S ⊑ T, if the pair (S, T) is in the least fixed point of the following generating function:
+
+[DISPLAY TD(R) | = | {(T, T) | T ∈Tm} ⏎ ∪ | {(S, T1 × T2) | (S, T1) ∈ R} ⏎ ∪ | {(S, T1 × T2) | (S, T2) ∈ R} ⏎ ∪ | {(S, T1→T2) | (S, T1) ∈ R} ⏎ ∪ | {(S, T1→T2) | (S, T2) ∈ R} ⏎ ∪ | {(S, µX.T) | (S, [X , µX.T]T) ∈ R}]
+
+21.9.2 Exercise [«]: Give an equivalent definition of the relation S ⊑ T as a set of
+
+[DISPLAY inference rules. | □]
+
+    From the definition of supportSm it is easy to see that, for any µ-types S and T, all the pairs contained in supportSm(S, T) are formed from top-down subexpressions of S and T: 21.9.3 Lemma: If (S′, T′) ∈ supportSm(S, T), then either S′ ⊑ S or S′ ⊑ T, and either
+
+[DISPLAY T′ ⊑ S or T′ ⊑ T. | □ ⏎ Proof: Straightforward inspection of the definition of supportSm. | □]
+
+    Also, the top-down subexpression relation is transitive:
+
+[DISPLAY 21.9.4 | Lemma: If S ⊑ U and U ⊑ T, then S ⊑ T. | □]
+
+Proof: The statement of the lemma is equivalent to ∀U,T. U ⊑ T ⇒ (∀S. S ⊑ U ⇒ S ⊑ T). In other words, we must show that µ(TD) ⊆ R, where R = {(U, T) | ∀S. S ⊑ U ⇒ S ⊑ T}. By the induction principle, it suffices to show that R is TD-closed—that is, that TD(R) ⊆ R. So suppose (U, T) ∈ TD(R). Proceed by cases on the clauses in the definition of TD. Case: (U, T) = (T, T) Clearly, (T, T) ∈ R. Case: (U, T) = (U, T1 × T2) and (U, T1) ∈ R Since (U, T1) ∈ R, it must be the case that S ⊑ U ⇒ S ⊑ T1 for all S. By the definition of ⊑, it must also be the case that S ⊑ U ⇒ S ⊑ T1 × T2 for all S. Thus, (U, T) = (U, T1 × T2) ∈ R, by the definition of R. Other cases:
+
+[DISPLAY Similar. | □]
+
+    Combining the two previous lemmas gives us the proposition that motivates the introduction of top-down subexpressions: 21.9.5 Proposition: If (S′, T′) ∈ reachableSm(S, T), then S′ ⊑ S or S′ ⊑ T, and T′ ⊑ S
+
+[DISPLAY or T′ ⊑ T. | □]
+
+Proof: By induction on the definition of reachableSm, using transitivity of ⊑.
+
+[DISPLAY □]
+
+    The finiteness of reachableSm(S, T) will follow (in Proposition 21.9.11) from the above proposition and the fact that any µ-type U has only a finite number of top-down subexpressions. Unfortunately, the latter fact is not obvious from the definition of ⊑. Attempting to prove it by structural induction on U using the definition of TD does not work because the last clause of TD breaks the induction: to construct the subexpressions of U = µX.T, it refers to a potentially larger expression [X , µX.T]T.
+
+    The alternative notion of bottom-up subexpressions avoids this problem by performing the substitution of µ-types for recursion variables after calculating the subexpressions instead of before. This change will lead to a simple proof of finiteness. 21.9.6 Definition: A µ-type S is a bottom-up subexpression of a µ-type T, written S ⪯ T, if the pair (S, T) is in the least fixed point of the following generating function:
+
+[DISPLAY BU(R) | = | {(T, T) | T ∈Tm} ⏎ ∪ | {(S, T1 × T2) | (S, T1) ∈ R} ⏎ ∪ | {(S, T1 × T2) | (S, T2) ∈ R} ⏎ ∪ | {(S, T1→T2) | (S, T1) ∈ R} ⏎ ∪ | {(S, T1→T2) | (S, T2) ∈ R} ⏎ ∪ | {([X , µX.T]S, µX.T) | (S, T) ∈ R}]
+
+    This new definition of subexpressions differs from the old one only in the clause for a type starting with a µ binder. To obtain the top-down subexpressions of such a type, we unfolded it first and then collected the subexpressions of the unfolding. To obtain the bottom-up subexpressions, we first collect the (not necessarily closed) subexpressions of the body, and then close them by applying the unfolding substitution. 21.9.7 Exercise [««]: Give an equivalent definition of the relation S ⪯ T as a set of
+
+[DISPLAY inference rules. | □]
+
+    The fact that an expression has only finitely many bottom-up subexpressions is easily proved.
+
+[DISPLAY 21.9.8 | Lemma: {S | S ⪯ T} is finite for each T. | □]
+
+Proof: Straightforward structural induction on T, using the following observations, which follow from the definition of BU and ⪯:
+
+    • if T = Top or T = X then {S | S ⪯ T} = {T};
+
+    • if T = T1 × T2 or T = T1→T2 then {S | S ⪯ T} = {T}∪{S | S ⪯ T1}∪{S | S ⪯
+
+    T2};
+
+[DISPLAY • if T = µX.T′ then {S | S ⪯ T} = {T} ∪{[X , T]S | S ⪯ T′}. | □]
+
+    To prove that the bottom-up subexpressions of a type include its top-down subexpressions, we will need the following lemma relating bottom-up subexpressions and substitution. 21.9.9 Lemma: If S ⪯ [X , Q]T, then either S ⪯ Q or else S = [X , Q]S′ for some S′
+
+[DISPLAY with S′ ⪯ T. | □]
+
+Proof: By structural induction on T. Case: T = Top Only the reflexivity clause of BU allows Top as the right-hand element of the pair, so we must have S = Top. Taking S′ = Top yields the desired result. Case: T = Y If Y = X, we have S ⪯ [X , Q]T = Q, and the desired result holds by assumption. If Y ≠ X, we have S = [X , Q]T = Y. Only the reflexivity clause of BU can justify this pair, so we must have S = Y. Take S′ = Y to get the desired result. Case: T = T1 × T2 We have S ⪯ [X , Q]T = [X , Q]T1 × [X , Q]T2. According to the definition of BU, there are three ways in which S can be a bottom-up subexpression of this product type. We consider each in turn. Subcase: S = [X , Q]T Then take S′ = T. Subcase: S ⪯ [X , Q]T1 By the induction hypothesis, either S ⪯ Q (in which case we are done) or else S = [X , Q]S′ for some S′ ⪯ T1. The latter alternative implies the desired result S′ ⪯ T1 × T2 by the definition of BU. Subcase: S ⪯ [X , Q]T2 Similar. Case: T = T1→T2 Similar to the product case. Case: T = µY.T′ We have S ⪯ [X , Q]T = µY.[X , Q]T′. There are two ways in which S can be a bottom-up subexpression of this µ-type. Subcase: S = [X , Q]T Take S′ = T Subcase: S = [Y , µY.[X , Q]T′]S1 with S1 ⪯ [X , Q]T′ Applying the induction hypothesis gives us two possible alternatives:
+
+    • S1 ⪯ Q. By our conventions on bound variable names, we know that Y ∉
+
+    FV(Q), so it must be that Y ∉ FV(S1). But then S = [Y , µY.[X , Q]T′]S1 =
+
+    S1, so S ⪯ Q.
+
+    • S1 = [X , Q]S2 for some S2 such that S2 ⪯ T′. In this case, S = [Y ,
+
+    µY.[X , Q]T′]S1 = [Y , µY.[X , Q]T′][X , Q]S2 = [X , Q][Y , µY.T′]S2.
+
+[DISPLAY Take S′ = [Y , µY.S′]S2 to obtain the desired result. | □]
+
+    The final piece of the proof establishes that every top-down subexpression of a µ-type can be found among its bottom-up subexpressions.
+
+[DISPLAY 21.9.10 | Proposition: If S ⊑ T, then S ⪯ T. | □]
+
+Proof: We want to show that µTD ⊆ µBU. By the principle of induction, this will follow if we can show that µBU is TD-closed—that is, TD(µBU) ⊆ µBU. In other words, we want to show that (A, B) ∈ TD(µBU) implies (A, B) ∈ µBU = BU(µBU). The latter will be true if every clause of TD that could have generated (A, B) from µBU is matched by a clause of BU that also generates (A, B) from µBU. This is trivially true for all the clauses of TD except the last, since they are exactly the same as the corresponding clauses of BU. In the last clause, (A, B) = (S, µX.T) ∈ TD(µBU) and (S, [X , µX.T]T) ∈ µBU or, equivalently, S ⪯ [X , µX.T]T. By Lemma 21.9.9, either S ⪯ µX.T, which is (S, µX.T) ∈ µBU, what is needed, or S = [X , µX.T]S′ for some S′ with (S′, T) ∈ µBU. The latter implies (S, µX.T) ∈ BU(µBU) = µBU, by the last
+
+[DISPLAY clause of BU. | □]
+
+    Combining the facts established in this section gives us the final result. 21.9.11 Proposition: For any µ-types S and T, the set reachableSm(S, T) is finite. □ Proof: For S and T, let Td be the set of all their top-down subexpressions, and Bu be the set of all their bottom-up subexpressions. According to Proposition 21.9.5, reachableSm(S, T) ⊆ Td × Td. By Proposition 21.9.10, Td × Td ⊆ Bu × Bu. By Lemma 21.9.8, the latter set is finite. Therefore, reachableSm(S, T)
+
+[DISPLAY is finite. | □]
+
+## SECTION 21.10 Digression: An Exponential Algorithm
+
+The algorithm subtype presented at the beginning of §21.9 (Figure 21-4) can be simplified a bit more by making it return just a boolean value rather than a new set of assumptions (see Figure 21-5). The resulting procedure, subtypeac, corresponds to Amadio and Cardelli’s algorithm for checking subtyping (1993). It computes the same relation as the one computed by subtype, but much less efficiently because it does not remember pairs of types in the subtype relation across the recursive calls in the → and × cases. This seemingly innocent change results in a blowup of the number of recursive calls the algorithm makes. Whereas the number of recursive calls made by subtype is proportional to the square of the total number of subexpressions in the two argument types (as can be seen by inspecting the proofs of Lemma 21.9.8 and Proposition 21.9.11), in the case of subtypeac it is exponential.
+
+[FIGURE Figure 21-5: Amadio and Cardelli’s subtyping algorithm  (image: assets/fig/fig_p332_0.png)]
+
+    The exponential behavior of subtypeac can be seen clearly in the following example. Define families of types Sn and Tn inductively as follows:
+
+[DISPLAY S0 | = | µX.Top × X | Sn+1 | = | µX.X→Sn ⏎ T0 | = | µX.Top × (Top × X) | Tn+1 | = | µX.X→Tn.]
+
+Since Sn and Tn each contain just one occurrence of Sn−1 and Tn−1, respectively, their size (after expanding abbreviations) will be linear in n. Checking
+
+[DISPLAY Sn <: Tn generates an exponential derivation, however, as can be seen by the]
+
+following sequence of recursive calls
+
+[DISPLAY subtypeac(∅, Sn, Tn)]
+
+    = subtypeac(A1, Sn→Sn−1, Tn)
+
+    = subtypeac(A2, Sn→Sn−1, Tn→Tn−1)
+
+    = subtypeac(A3, Tn, Sn) and subtypeac(A3, Sn−1, Tn−1)
+
+    = subtypeac(A4, Tn→Tn−1, Sn) and . . .
+
+    = subtypeac(A5, Tn→Tn−1, Sn→Sn−1) and . . .
+
+    = subtypeac(A6, Sn, Tn) and subtypeac(A6, Tn−1, Sn−1) and . . .
+
+    = etc., where
+
+    A1 = {(Sn, Tn)}
+
+    A2 = A1 ∪{(Sn→Sn−1, Tn)}
+
+    A3 = A2 ∪{(Sn→Sn−1, Tn→Tn−1)}
+
+    A4 = A3 ∪{(Tn, Sn)}
+
+    A5 = A4 ∪{(Tn→Tn−1, Sn)}
+
+    A6 = A5 ∪{(Tn→Tn−1, Sn→Sn−1)}. Notice that the initial call subtypeac(∅, Sn, Tn) results in the two underlined recursive calls of the same form involving Sn−1 and Tn−1. These, in turn, will each give rise to two recursive calls involving Sn−2 and Tn−2, and so on. The total number of recursive calls is thus proportional to 2n.
+
+## SECTION 21.11 Subtyping Iso-Recursive Types
+
+We remarked in §20.2 that some treatments of recursive types adopt an isorecursive presentation, where the folding and unfolding of recursive types is witnessed explicitly by the term constructors fold and unfold. In such languages, the µ type constructor is “rigid,” in the sense that its position in a type affects how terms belonging to this type can be used.
+
+    If we add subtyping to a language with iso-recursive types, the rigidity of the µ constructor also affects the subtype relation. Instead of intuitively “unrolling to the limit, then subtyping,” as we have done in most of this chapter, we must define subtyping rules involving recursive types directly.
+
+    The most common definition of iso-recursive subtyping is the Amber rule— so-called because it was popularized by Cardelli’s Amber language (1986):
+
+[RULE (S-Amber)] premises: ()  conclusion: (Σ, X<:Y ⊢ S <: T)
+
+Intuitively, this rule can be read, “To show that µX.S is a subtype of µY.T
+
+[DISPLAY under some set of assumptions Σ, it suffices to show S <: T under the ad- ⏎ ditional assumption that X <: Y.” Σ here is just a set of pairs of recursion]
+
+variables, recording the pairs of recursive types that have already been considered. These assumptions are used by another subtyping rule
+
+[RULE (S-Assumption)] premises: ((X <: Y) ∈ Σ)  conclusion: (that allows us to conclude X <: Y if we are currently assuming it.)
+
+    In effect, adding these two rules to the usual subtyping algorithm from Chapter 16 (and extending the other rules so that they pass Σ through from premises to conclusion) yields an algorithm that behaves somewhat like the subtypeac algorithm in Figure 21-5, with Σ playing the role of A. The differences are that (1) we “unfold” recursive types only when they appear on both
+
+[DISPLAY sides of the <: at once, and (2) we do not substitute the recursive types into]
+
+their bodies (we just leave them as variables), which makes it easy to see that the algorithm terminates.
+
+    The subtyping rules found in nominal type systems (such as Featherweight Java, Chapter 19) are closely related to the Amber rule.
+
+[DISPLAY 21.11.1 | Exercise [Recommended, ««]: Find recursive types S and T such that S <: T ⏎ using the equi-recursive definition, but not using the Amber rule. | □]
+
+## SECTION 21.12 Notes
+
+This chapter is based on a tutorial article by Gapeyev, Levin, and Pierce (2000).
+
+    Background on coinduction can be found in Barwise and Moss’s Vicious Circles (1996), Gordon’s tutorial on coinduction and functional programming (1995), and Milner and Tofte’s expository article on coinduction in programming language semantics (1991a). For basic information on monotone functions and fixed points see Aczel (1977) and Davey and Priestley (1990).
+
+    The use of coinductive proof methods in computer science dates from the 1970s, for example in the work of Milner (1980) and Park (1981) on concurrency; also see Arbib and Manes’s categorical discussion of duality in automata theory (1975). But the use of induction in its dual “co-” form was familiar to mathematicians considerably earlier and is developed explicitly in, for example, universal algebra and category theory. Aczel’s seminal book (1988) on non-well-founded sets includes a brief historical survey.
+
+    Amadio and Cardelli (1993) gave the first subtyping algorithm for recursive types. Their paper defines three relations: an inclusion relation between infinite trees, an algorithm that checks subtyping between µ-types, and a reference subtype relation between µ-types defined as the least fixed point of a set of declarative inference rules; these relations are proved to be equivalent, and connected to a model construction based on partial equivalence relations. Coinduction is not used; instead, to reason about infinite trees, a notion of finite approximations of an infinite tree is introduced. This notion plays a key role in many of the proofs.
+
+    Brandt and Henglein (1997) laid bare the underlying coinductive nature of Amadio and Cardelli’s system, giving a new inductive axiomatization of the subtype relation that is sound and complete with respect to that of Amadio and Cardelli. The so-called Arrow/Fix rule of the axiomatization embodies the coinductiveness of the system. The paper describes a general method for deriving an inductive axiomatization for relations that are naturally defined by coinduction and presents a detailed proof of termination for a subtyping algorithm. §21.9 of the present chapter closely follows the latter proof. Brandt and Henglein establish that the complexity of their algorithm is O(n2).
+
+    Kozen, Palsberg, and Schwartzbach (1993) obtain an elegant quadratic subtyping algorithm by observing that a regular recursive type corresponds to an automaton with labeled states. They define a product of two automata that yields a conventional word automaton accepting a word iffthe types corresponding to the original automata are not in the subtype relation. A linear-time emptiness test now solves the subtyping problem. This fact, plus the quadratic complexity of product construction and linear-time conversion from types to automata, gives an overall quadratic complexity.
+
+    Hosoya, Vouillon, and Pierce (2001) use a related automata-theoretic approach, associating recursive types (with unions) to tree automata in a subtyping algorithm tuned to XML processing applications.
+
+    Jim and Palsberg (1999) address type reconstruction (see Chapter 22) for languages with subtyping and recursive types. As we have done in this chapter, they adopt a coinductive view of the subtype relation over infinite trees and motivate a subtype checking algorithm as a procedure building the minimal simulation (i.e., consistent set, in our terminology) from a given pair of types. They define the notions of consistency and P1-closure of a relation over types, which correspond to our consistency and reachable sets.
+
+[DISPLAY If you think about it long enough, you’ll see that it’s obvious. | —Saul Gorn]
+

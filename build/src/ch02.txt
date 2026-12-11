@@ -1,0 +1,136 @@
+# CHAPTER 2: Mathematical Preliminaries
+
+Before getting started, we need to establish some common notation and state a few basic mathematical facts. Most readers should just skim this chapter and refer back to it as necessary.
+
+## SECTION 2.1 Sets, Relations, and Functions
+
+2.1.1 Definition: We use standard notation for sets: curly braces for listing the elements of a set explicitly ({. . .}) or showing how to construct one set from another by “comprehension” ({x ∈S | . . .} ), ∅ for the empty set, and S \ T for the set difference of S and T (the set of elements of S that are not also elements of T ). The size of a set S is written |S|. The powerset of S, i.e., the
+
+[DISPLAY set of all the subsets of S, is written P(S). | □]
+
+2.1.2 Definition: The set {0, 1, 2, 3, 4, 5, . . .} of natural numbers is denoted by the symbol N. A set is said to be countable if its elements can be placed in one-
+
+[DISPLAY to-one correspondence with the natural numbers. | □]
+
+2.1.3 Definition: An n-place relation on a collection of sets S1, S2, . . . , Sn is a set R ⊆S1 × S2 × . . . × Sn of tuples of elements from S1 through Sn. We say that the elements s1 ∈S1 through sn ∈Sn are related by R if (s1, . . . , sn) is an
+
+[DISPLAY element of R. | □]
+
+2.1.4 Definition: A one-place relation on a set S is called a predicate on S. We say that P is true of an element s ∈S if s ∈ P. To emphasize this intuition, we often write P(s) instead of s ∈ P, regarding P as a function mapping elements
+
+[DISPLAY of S to truth values. | □]
+
+2.1.5 Definition: A two-place relation R on sets S and T is called a binary relation. We often write s R t instead of (s, t) ∈ R. When S and T are the same
+
+[DISPLAY set U, we say that R is a binary relation on U. | □]
+
+2.1.6 Definition: For readability, three- or more place relations are often written using a “mixfix” concrete syntax, where the elements in the relation are separated by a sequence of symbols that jointly constitute the name of the relation. For example, for the typing relation for the simply typed lambda-
+
+[DISPLAY calculus in Chapter 9, we write Γ ⊢ s : T to mean “the triple (Γ, s, T) is in the ⏎ typing relation.” | □]
+
+2.1.7 Definition: The domain of a relation R on sets S and T, written dom(R), is the set of elements s ∈ S such that (s, t) ∈ R for some t. The codomain or range of R, written range(R), is the set of elements t ∈ T such that (s, t) ∈ R
+
+[DISPLAY for some s. | □]
+
+2.1.8 Definition: A relation R on sets S and T is called a partial function from S to T if, whenever (s, t1) ∈ R and (s, t2) ∈ R, we have t1 = t2. If, in addition, dom(R) = S, then R is called a total function (or just function) from S to T. □ 2.1.9 Definition: A partial function R from S to T is said to be defined on an argument s ∈ S if s ∈ dom(R), and undefined otherwise. We write f(x) ↑, or f(x) =↑, to mean “f is undefined on x,” and f(x)↓” to mean “f is defined on x.”
+
+    In some of the implementation chapters, we will also need to define functions that may fail on some inputs (see, e.g., Figure 22-2). It is important to distinguish failure (which is a legitimate, observable result) from divergence; a function that may fail can be either partial (i.e., it may also diverge) or total (it must always return a result or explicitly fail)—indeed, we will often be interested in proving totality. We write f(x) = fail when f returns a failure result on the input x.
+
+    Formally, a function from S to T that may also fail is actually a function from S to T ∪{fail}, where we assume that fail does not belong to T. □ 2.1.10 Definition: Suppose R is a binary relation on a set S and P is a predicate on S. We say that P is preserved by R if whenever we have s R s′ and P(s), we
+
+[DISPLAY also have P(s′). | □]
+
+## SECTION 2.2 Ordered Sets
+
+2.2.1 Definition: A binary relation R on a set S is reflexive if R relates every element of S to itself—that is, s R s (or (s, s) ∈ R) for all s ∈S. R is symmetric if s R t implies t R s, for all s and t in S. R is transitive if s R t and t R u together imply s R u. R is antisymmetric if s R t and t R s together imply that
+
+[DISPLAY s = t. | □]
+
+2.2.2 Definition: A reflexive and transitive relation R on a set S is called a preorder on S. (When we speak of “a preordered set S,” we always have in mind some particular preorder R on S.) Preorders are usually written using symbols like ≤ or ⊑. We write s < t (“s is strictly less than t”) to mean s ≤ t ∧ s ≠ t.
+
+    A preorder (on a set S) that is also antisymmetric is called a partial order on S. A partial order ≤ is called a total order if it also has the property that,
+
+[DISPLAY for each s and t in S, either s ≤ t or t ≤ s. | □]
+
+2.2.3 Definition: Suppose that ≤ is a partial order on a set S and s and t are elements of S. An element j ∈ S is said to be a join (or least upper bound) of s and t if 1. s ≤ j and t ≤ j, and 2. for any element k ∈ S with s ≤ k and t ≤ k, we have j ≤ k. Similarly, an element m ∈ S is said to be a meet (or greatest lower bound) of s and t if 1. m ≤ s and m ≤ t, and
+
+[DISPLAY 2. for any element n ∈ S with n ≤ s and n ≤ t, we have n ≤ m. | □]
+
+2.2.4 Definition: A reflexive, transitive, and symmetric relation on a set S is called
+
+[DISPLAY an equivalence on S. | □]
+
+2.2.5 Definition: Suppose R is a binary relation on a set S. The reflexive closure of R is the smallest reflexive relation R′ that contains R. (“Smallest” in the sense that if R′′ is some other reflexive relation that contains all the pairs in R, then we have R′ ⊆ R′′.) Similarly, the transitive closure of R is the smallest transitive relation R′ that contains R. The transitive closure of R is often written R+. The reflexive and transitive closure of R is the smallest reflexive
+
+[DISPLAY and transitive relation that contains R. It is often written R∗. | □]
+
+2.2.6 Exercise [«« 3]: Suppose we are given a relation R on a set S. Define the relation R′ as follows:
+
+    R′ = R ∪{(s, s) | s ∈S}. That is, R′ contains all the pairs in R plus all pairs of the form (s, s). Show
+
+[DISPLAY that R′ is the reflexive closure of R. | □]
+
+2.2.7 Exercise [««, 3]: Here is a more constructive definition of the transitive closure of a relation R. First, we define the following sequence of sets of pairs:
+
+    R0 = R
+
+    Ri+1 = Ri ∪{(s, u) | for some t, (s, t) ∈ Ri and (t, u) ∈ Ri} That is, we construct each Ri+1 by adding to Ri all the pairs that can be obtained by “one step of transitivity” from pairs already in Ri. Finally, define the relation R+ as the union of all the Ri:
+
+[DISPLAY []
+
+    R+ = Ri
+
+[DISPLAY i]
+
+Show that this R+ is really the transitive closure of R—i.e., that it satisfies the
+
+[DISPLAY conditions given in Definition 2.2.5. | □]
+
+2.2.8 Exercise [««, 3]: Suppose R is a binary relation on a set S and P is a predicate on S that is preserved by R. Show that P is also preserved by R∗. □ 2.2.9 Definition: Suppose we have a preorder ≤ on a set S. A decreasing chain in ≤ is a sequence s1, s2, s3, . . . of elements of S such that each member of the sequence is strictly less than its predecessor: si+1 < si for every i. (Chains can be either finite or infinite, but we are more interested in infinite ones, as in
+
+[DISPLAY the next definition.) | □]
+
+2.2.10 Definition: Suppose we have a set S with a preorder ≤. We say that ≤ is well founded if it contains no infinite decreasing chains. For example, the usual order on the natural numbers, with 0 < 1 < 2 < 3 < . . . is well founded, but the same order on the integers, . . . < −3 < −2 < −1 < 0 < 1 < 2 < 3 < . . . is not. We sometimes omit mentioning ≤ explicitly and simply speak of S as a
+
+[DISPLAY well-founded set. | □]
+
+## SECTION 2.3 Sequences
+
+2.3.1 Definition: A sequence is written by listing its elements, separated by commas. We use comma as both the “cons” operation for adding an element to either end of a sequence and as the “append” operation on sequences. For example, if a is the sequence 3, 2, 1 and b is the sequence 5, 6, then 0, a denotes the sequence 0, 3, 2, 1, while a, 0 denotes 3, 2, 1, 0 and b, a denotes 5, 6, 3, 2, 1. (The use of comma for both “cons” and “append” operations leads to no confusion, as long as we do not need to talk about sequences of sequences.) The sequence of numbers from 1 to n is abbreviated 1..n (with just two dots). We write |a| for the length of the sequence a. The empty sequence is written either as • or as a blank. One sequence is said to be a permutation of another if it contains exactly the same elements, possibly in a different order. □
+
+## SECTION 2.4 Induction
+
+Proofs by induction are ubiquitous in the theory of programming languages, as in most of computer science. Many of these proofs are based on one of the following principles. 2.4.1 Axiom [Principle of ordinary induction on natural numbers]: Suppose that P is a predicate on the natural numbers. Then:
+
+    If P(0)
+
+    and, for all i, P(i) implies P(i + 1),
+
+[DISPLAY then P(n) holds for all n. | □]
+
+2.4.2 Axiom [Principle of complete induction on natural numbers]: Suppose that P is a predicate on the natural numbers. Then:
+
+    If, for each natural number n,
+
+[DISPLAY given P(i) for all i < n ⏎ we can show P(n), ⏎ then P(n) holds for all n. | □]
+
+2.4.3 Definition: The lexicographic order (or “dictionary order”) on pairs of natural numbers is defined as follows: (m, n) ≤ (m′, n′) iffeither m < m′ or else
+
+[DISPLAY m = m′ and n ≤ n′. | □]
+
+2.4.4 Axiom [Principle of lexicographic induction]: Suppose that P is a predicate on pairs of natural numbers.
+
+    If, for each pair (m, n) of natural numbers,
+
+[DISPLAY given P(m′, n′) for all (m′, n′) < (m, n) ⏎ we can show P(m, n), ⏎ then P(m, n) holds for all m, n. | □]
+
+    The lexicograpic induction principle is the basis for proofs by nested induction, where some case of an inductive proof proceeds “by an inner induction.” It can be generalized to lexicographic induction on triples of numbers, 4-tuples, etc. (Induction on pairs is fairly common; on triples it is occasionally useful; beyond triples it is rare.)
+
+    Theorem 3.3.4 in Chapter 3 will introduce yet another format for proofs by induction, called structural induction, that is particularly useful for proofs about tree structures such as terms or typing derivations. The mathematical foundations of inductive reasoning will be considered in more detail in Chapter 21, where we will see that all these specific induction principles are instances of a single deeper idea.
+
+## SECTION 2.5 Background Reading
+
+If the material summarized in this chapter is unfamiliar, you may want to start with some background reading. There are many sources for this, but Winskel’s book (1993) is a particularly good choice for intuitions about induction. The beginning of Davey and Priestley (1990) has an excellent review of ordered sets. Halmos (1987) is a good introduction to basic set theory.
+
+[DISPLAY A proof is a repeatable experiment in persuasion. | —Jim Horning]
+
