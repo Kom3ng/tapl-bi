@@ -1,4 +1,4 @@
-#《Types and Programming Languages》（Benjamin C. Pierce, MIT Press 2002）的中英对照本
+# 《Types and Programming Languages》（Benjamin C. Pierce, MIT Press 2002）的中英对照本
 
 Translated by deepseek-v4.1-flash.
 
